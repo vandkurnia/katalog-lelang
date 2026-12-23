@@ -1,1184 +1,2763 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Katalog informasi aset lelang tanah dan bangunan."
-    />
-    <title>Katalog Aset Lelang | Bank Jatim Cabang Caruban</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <header class="site-header">
-      <div class="container nav-wrap">
-        <a class="brand" href="#beranda" aria-label="Katalog Aset Lelang">
-          <span class="brand-mark">BJ</span>
-          <span class="brand-text"
-            ><strong>ASET LELANG</strong
-            ><small>Bank Jatim Cabang Caruban</small></span
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank Jatim • Cabang Caruban - Performance Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js & DataLabels Plugin dengan Fallback CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js';"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            jatim: {
+              red: '#B81D24',
+              crimson: '#99151B',
+              terracotta: '#C6302C',
+              gold: '#D97706',
+              amber: '#F59E0B',
+              slate: '#1E293B',
+              bg: '#F1F5F9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      background-color: #F1F5F9;
+      color: #1E293B;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Mode Standalone Desktop: pas 1 layar tanpa scroll ganda */
+    body.standalone-desktop {
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Mode Embedded di dalam iframe (Google Sites): aliran tinggi natural & bebas scroll ganda */
+    body.embedded-frame {
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+    }
+
+    body.embedded-frame main {
+      height: auto !important;
+      flex: none !important;
+    }
+
+    body.embedded-frame .chart-box-dpk,
+    body.embedded-frame .chart-box-kredit {
+      height: 185px;
+      flex: none !important;
+    }
+
+    body.embedded-frame .chart-box-laba,
+    body.embedded-frame .chart-box-npl {
+      height: 170px;
+      flex: none !important;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tbl-compact th,
+    .tbl-compact td {
+      padding-top: 5px;
+      padding-bottom: 5px;
+      line-height: 1.25;
+    }
+
+    /* Animasi interaktif halus pada container diagram lingkaran & legend */
+    @keyframes popInChart {
+      0% {
+        opacity: 0;
+        transform: scale(0.84) rotate(-18deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+
+    .chart-ring-animate {
+      animation: popInChart 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+    }
+
+    .chart-ring-animate:hover {
+      transform: scale(1.06);
+      filter: drop-shadow(0 6px 12px rgba(184, 29, 36, 0.14));
+    }
+
+    .legend-row {
+      transition: background-color 0.2s ease, transform 0.2s ease;
+      border-radius: 5px;
+      padding: 2px 5px;
+      cursor: pointer;
+    }
+
+    .legend-row:hover {
+      background-color: #E2E8F0;
+      transform: translateX(2px);
+    }
+
+    /* Scrollbar halus untuk grafik yang dapat digeser di layar HP */
+    .chart-scroll-container {
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #CBD5E1 transparent;
+    }
+
+    .chart-scroll-container::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .chart-scroll-container::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .chart-scroll-container::-webkit-scrollbar-thumb {
+      background-color: #CBD5E1;
+      border-radius: 9999px;
+    }
+
+    /* Animasi Pop-up Modal */
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .modal-card-animate {
+      animation: modalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Print optimization: Mutlak 1 Halaman A4 Landscape tanpa terpotong */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 4mm;
+      }
+      html, body {
+        width: 289mm !important;
+        height: 201mm !important;
+        max-width: 289mm !important;
+        max-height: 201mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        background-color: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-shell {
+        width: 289mm !important;
+        height: 201mm !important;
+        max-height: 201mm !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      .print-shell > header {
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+      }
+      .print-shell > main {
+        max-width: 100% !important;
+        width: 100% !important;
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+        padding: 6px 8px !important;
+        gap: 6px !important;
+      }
+      .print-kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+      }
+      .print-kpi-grid > div {
+        grid-column: span 1 / span 1 !important;
+        padding: 5px 8px !important;
+      }
+      .print-main-grid {
+        display: grid !important;
+        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        flex: 1 1 0% !important;
+        min-height: 0 !important;
+      }
+      .print-left-col {
+        grid-column: span 5 / span 5 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        min-height: 0 !important;
+      }
+      .print-left-col > div {
+        padding: 6px 8px !important;
+      }
+      .print-table-wrap {
+        overflow: visible !important;
+        grid-column: span 8 / span 8 !important;
+      }
+      .print-donut-wrap {
+        grid-column: span 4 / span 4 !important;
+        padding: 4px !important;
+      }
+      .print-donut-wrap canvas {
+        width: 74px !important;
+        height: 74px !important;
+      }
+      .print-donut-wrap > div:nth-child(2) {
+        width: 74px !important;
+        height: 74px !important;
+      }
+      .print-right-col {
+        grid-column: span 7 / span 7 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 5px !important;
+        min-height: 0 !important;
+      }
+      .print-right-col > div {
+        min-height: 0 !important;
+        flex: 1 1 0% !important;
+        padding: 4px 8px !important;
+        overflow: hidden !important;
+      }
+      .print-right-col canvas {
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      .tbl-compact th,
+      .tbl-compact td {
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
+        padding-left: 3px !important;
+        padding-right: 3px !important;
+        font-size: 8.5px !important;
+        white-space: nowrap !important;
+      }
+      .shadow-sm, .shadow-md {
+        box-shadow: none !important;
+      }
+      .card-border {
+        border: 1px solid #CBD5E1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col print-shell">
+
+  <!-- 1. COMPACT EXECUTIVE HEADER -->
+  <header class="bg-gradient-to-r from-[#99151B] via-[#B81D24] to-[#C6302C] text-white shadow-sm shrink-0">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand & Judul -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18" />
+            <path d="M3 10h18" />
+            <path d="M5 6l7-3 7 3" />
+            <path d="M4 10v11" />
+            <path d="M20 10v11" />
+            <path d="M8 14v3" />
+            <path d="M12 14v3" />
+            <path d="M16 14v3" />
+          </svg>
+        </div>
+        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <span id="headerBranchTitle" class="text-xs sm:text-sm font-extrabold tracking-wide uppercase text-amber-200">
+            BANK JATIM &bull; KONSOLIDASI CABANG CARUBAN
+          </span>
+          <span class="hidden sm:inline text-white/40">|</span>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight">
+            PERFORMANCE DASHBOARD &mdash; <span id="headerReportDate" class="font-bold text-amber-100">22 Des 2026</span>
+          </h1>
+          <span class="text-[10.5px] bg-black/20 border border-white/20 px-2 py-0.5 rounded-md text-amber-200 font-medium">
+            *Satuan: Rp dalam juta
+          </span>
+        </div>
+      </div>
+
+      <!-- Kontrol Interaktif Kompak -->
+      <div class="no-print flex flex-wrap items-center gap-2">
+        <!-- Filter Halaman / Unit Kerja -->
+        <div class="relative inline-flex items-center">
+          <svg class="w-3.5 h-3.5 text-amber-300 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+          </svg>
+          <select
+            id="unitFilterSelect"
+            onchange="setUnitFilter(this.value)"
+            aria-label="Pilih Halaman Unit Kerja"
+            class="appearance-none bg-black/30 hover:bg-black/40 border border-amber-300/45 text-white text-[11px] font-bold rounded-lg pl-7 pr-7 py-1.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-300/60 transition-all"
           >
-        </a>
-        <a class="nav-contact" href="#kontak"
-          >Hubungi Kami <span aria-hidden="true">↗</span></a
+            <option value="konsolidasi" class="bg-slate-900 text-white font-semibold">1. Utama (Konsolidasi)</option>
+            <option value="caruban" class="bg-slate-900 text-white font-semibold">2. Cabang Caruban (Induk)</option>
+            <option value="saradan" class="bg-slate-900 text-white font-semibold">3. Capem Saradan</option>
+          </select>
+          <svg class="w-3.5 h-3.5 text-amber-300 absolute right-2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+
+        <!-- Toggle Pie / Donut -->
+        <div class="inline-flex p-0.5 bg-black/25 border border-white/20 rounded-lg" role="group" aria-label="Tipe Diagram Lingkaran">
+          <button
+            id="btnDonutMode"
+            type="button"
+            onclick="setCircleChartType('doughnut')"
+            class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all bg-white text-[#B81D24] shadow-sm cursor-pointer"
+          >
+            Donut
+          </button>
+          <button
+            id="btnPieMode"
+            type="button"
+            onclick="setCircleChartType('pie')"
+            class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all text-white/85 hover:text-white cursor-pointer"
+          >
+            Pie Chart
+          </button>
+        </div>
+
+        <!-- Toggle Grafik Harian -->
+        <div class="inline-flex p-0.5 bg-black/25 border border-white/20 rounded-lg" role="group" aria-label="Filter Grafik Harian">
+          <button
+            id="btnActiveDays"
+            type="button"
+            onclick="setTrendMode('active')"
+            class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all bg-white text-[#B81D24] shadow-sm cursor-pointer"
+          >
+            Hari Kerja
+          </button>
+          <button
+            id="btnAllDays"
+            type="button"
+            onclick="setTrendMode('all')"
+            class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all text-white/85 hover:text-white cursor-pointer"
+          >
+            Semua Tgl 1&ndash;31
+          </button>
+        </div>
+
+        <!-- Tombol Cetak 1 Halaman (Kompatibel Standalone & Google Sites Embed) -->
+        <button
+          id="btnPrintDashboard"
+          type="button"
+          onclick="handleDashboardPrint()"
+          class="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-[11px] px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer"
+          title="Cetak dalam 1 Halaman A4 Landscape (mendukung Google Sites)"
         >
-      </div>
-    </header>
-
-    <main>
-      <section class="hero" id="beranda">
-        <div class="container hero-inner">
-          <div class="hero-copy">
-            <span class="eyebrow"
-              ><span class="eyebrow-dot"></span> KATALOG ASET</span
-            >
-            <h1>
-              Temukan aset,<br /><em
-                >mulai peluang baru bersama Bank Jatim Cabang Caruban.</em
-              >
-            </h1>
-            <p>
-              Informasi aset tanah dan bangunan yang tersedia untuk proses
-              lelang. Lihat foto, spesifikasi, dan lokasi aset dalam satu
-              halaman.
-            </p>
-            <a class="button button-light" href="#katalog"
-              >Jelajahi Katalog <span aria-hidden="true">↓</span></a
-            >
-          </div>
-          <div class="hero-art">
-            <img
-              src="assets/promosi2.png"
-              alt="Ilustrasi aset lelang tanah dan bangunan"
-              class="hero-image"
-            />
-          </div>
-        </div>
-        <div class="hero-bottom-line"></div>
-      </section>
-
-      <section class="catalog-section container" id="katalog">
-        <div class="section-heading">
-          <div>
-            <span class="section-kicker">PILIHAN ASET</span>
-            <h2>Katalog lelang</h2>
-            <p class="section-desc">
-              Klik foto atau kartu aset untuk melihat galeri dan detail lengkap.
-            </p>
-          </div>
-          <div class="catalog-tools">
-            <label class="search-box"
-              ><span aria-hidden="true">⌕</span
-              ><input
-                id="searchInput"
-                type="search"
-                placeholder="Cari lokasi atau jenis aset..."
-                aria-label="Cari aset"
-            /></label>
-            <select id="typeFilter" aria-label="Filter jenis aset">
-              <option value="all">Semua aset</option>
-              <option value="tanah">Tanah</option>
-              <option value="bangunan">Tanah & Bangunan</option>
-            </select>
-          </div>
-        </div>
-        <div class="results-line">
-          <span id="resultCount">2 aset ditampilkan</span
-          ><span class="demo-note">* Data contoh dari materi referensi</span>
-        </div>
-        <div class="property-grid" id="propertyGrid">
-          <article
-            class="property-card"
-            data-type="tanah"
-            data-search="tanah pekarangan batok gemarang madiun"
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="0"
-              aria-label="Lihat foto aset tanah di Batok"
-            >
-              <img
-                src="assets/aset-1-foto-utama.jpg"
-                alt="Kondisi lahan aset di Desa Batok"
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH</span>
-              </div>
-              <h3>Tanah Pekarangan — Desa Batok</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Kec. Gemarang, Kab. Madiun
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>1.762 m²</strong></div>
-                <div><small>Dokumen</small><strong>SHM No. 01726</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 109.000.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="0">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan selasar klitik wonoasri madiun jl raya madiun nganjuk"
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="1"
-              aria-label="Lihat foto aset tanah dan bangunan di Klitik"
-            >
-              <img
-                src="assets/aset-2-foto-utama.jpg"
-                alt="Tampak depan aset tanah dan bangunan di Klitik"
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan — Desa Klitik</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Kec. Wonoasri, Kab. Madiun
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>409 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>135 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 1.055.400.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="1">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Sukosari, Kecamatan Babadan, Kabupaten Ponorogo, Jawa Timur"
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="2"
-              aria-label="Lihat foto aset tanah dan bangunan di Sukosari"
-            >
-              <img
-                src="assets/cristian-foto-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Sukosari"
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan — Desa Sukosari</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Sukosari, Kecamatan
-                Babadan, Kabupaten Ponorogo, Jawa Timur.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>495 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>594 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 1.399.000.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="2">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Jl. Samudra Pasai 7 RT01 RW05 NO.41 Kel. Kadipiro Kec. Banjarsari Kota Surakarta."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="3"
-              aria-label="Lihat foto aset tanah dan bangunan di Jl. Samudra Pasai 7 RT01 RW05 NO.41 Kel. Kadipiro Kec. Banjarsari Kota Surakarta."
-            >
-              <img
-                src="assets/hibba-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Jl. Samudra Pasai 7 RT01 RW05 NO.41 Kel. Kadipiro Kec. Banjarsari Kota Surakarta."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Kel. Kadipiro</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Jl. Samudra Pasai 7 RT01 RW05
-                NO.41 Kel. Kadipiro Kec. Banjarsari Kota Surakarta.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>766 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>799 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 5.662.200.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="3">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Kelurahan Pilangbango, Kecamatan Kartoharjo, Kota Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="4"
-              aria-label="Lihat foto aset tanah dan bangunan di Kelurahan Pilangbango, Kecamatan Kartoharjo, Kota Madiun."
-            >
-              <img
-                src="assets/wawan-foto-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Kelurahan Pilangbango, Kecamatan Kartoharjo, Kota Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Kel. Pilangbango</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Kelurahan Pilangbango,
-                Kecamatan Kartoharjo, Kota Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>96 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>130 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 399.000.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="4">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di RUKO GRAND CARUBAN Desa Buduran Kec. Wonoasri Kab. Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="5"
-              aria-label="Lihat foto aset tanah dan bangunan di RUKO GRAND CARUBAN Desa Buduran Kec. Wonoasri Kab. Madiun."
-            >
-              <img
-                src="assets/umiati-1.png"
-                alt="Tampak depan aset tanah dan bangunan di RUKO GRAND CARUBAN Desa Buduran Kec. Wonoasri Kab. Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - RUKO GRAND CARUBAN</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> RUKO GRAND CARUBAN Desa
-                Buduran Kec. Wonoasri Kab. Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>52 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>104 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 406.640.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="5">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di  Desa Ngampel, Kecamatan Mejayan, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="6"
-              aria-label="Lihat foto aset tanah dan bangunan di  Desa Ngampel, Kecamatan Mejayan, Kabupaten Madiun."
-            >
-              <img
-                src="assets/paidis-1.png"
-                alt="Tampak depan aset tanah dan bangunan di  Desa Ngampel, Kecamatan Mejayan, Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Ngampel</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Ngampel, Kecamatan
-                Mejayan, Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>140 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>102 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 340.800.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="6">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="tanah"
-            data-search="tanah  di  Desa Ngampel, Kecamatan Mejayan, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="7"
-              aria-label="Lihat foto aset tanah dan bangunan di  Desa Ngampel, Kecamatan Mejayan, Kabupaten Madiun."
-            >
-              <img
-                src="assets/paidi-1.png"
-                alt="Tampak depan aset tanah di  Desa Ngampel, Kecamatan Mejayan, Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH</span>
-              </div>
-              <h3>Tanah - Desa Ngampel</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Ngampel, Kecamatan
-                Mejayan, Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>2080 m²</strong></div>
-                <div><small>Dokumen</small><strong>SHM No.484</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 278.800.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="7">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Sidorejo, Kecamatan Mejayan, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="8"
-              aria-label="Lihat foto aset tanah dan bangunan di JL LINGKUNGAN, DESA SIDOREJO, KECAMATAN SARADAN, KABUPATEN MADIUN."
-            >
-              <img
-                src="assets/warsini-1.png"
-                alt="Tampak depan aset tanah dan bangunan di  JL LINGKUNGAN, DESA SIDOREJO, KECAMATAN SARADAN, KABUPATEN MADIUN."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Sidorejo</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> JL LINGKUNGAN, DESA SIDOREJO,
-                KECAMATAN SARADAN, KABUPATEN MADIUN.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>187 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>126 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 108.000.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="8">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Sidorejo, Kecamatan Mejayan, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="9"
-              aria-label="Lihat foto aset tanah dan bangunan di JL LINGKUNGAN, DESA SIDOREJO, KECAMATAN SARADAN, KABUPATEN MADIUN."
-            >
-              <img
-                src="assets/suparman-1.png"
-                alt="Tampak depan aset tanah dan bangunan di  JL LINGKUNGAN, DESA SIDOREJO, KECAMATAN SARADAN, KABUPATEN MADIUN."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Sidorejo</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> JL LINGKUNGAN, DESA SIDOREJO,
-                KECAMATAN SARADAN, KABUPATEN MADIUN.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>473 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>205 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 199.000.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="9">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di JL LINGKUNGAN, DESA SIDOREJO, KECAMATAN SARADAN, KABUPATEN MADIUN."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="10"
-              aria-label="Lihat foto aset tanah dan bangunan di JL LINGKUNGAN, DESA SIDOREJO, KECAMATAN SARADAN, KABUPATEN MADIUN."
-            >
-              <img
-                src="assets/marsinem-1.png"
-                alt="Tampak depan aset tanah dan bangunan di  JL LINGKUNGAN, DESA SIDOREJO, KECAMATAN SARADAN, KABUPATEN MADIUN."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Sidorejo</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> JL LINGKUNGAN, DESA SIDOREJO,
-                KECAMATAN SARADAN, KABUPATEN MADIUN.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>285 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>138 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 99.000.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="10">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Buduran Kecamatan Wonoasri Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="11"
-              aria-label="Lihat foto aset tanah dan bangunan di Desa Buduran Kecamatan Wonoasri Kabupaten Madiun."
-            >
-              <img
-                src="assets/fitri-1.png"
-                alt="Tampak depan aset tanah dan bangunan di  Desa Buduran Kecamatan Wonoasri Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Buduran</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Buduran Kecamatan
-                Wonoasri Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>1.242 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>400 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 888.484.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="11">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Buduran Kecamatan Wonoasri Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="12"
-              aria-label="Lihat foto aset tanah dan bangunan di Desa Batok, Kecamatan Gemarang, Kabupaten Madiun."
-            >
-              <img
-                src="assets/imam-1.png"
-                alt="Tampak depan aset tanah dan bangunan di  Desa Batok, Kecamatan Gemarang, Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Batok</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Batok, Kecamatan
-                Gemarang, Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>55 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>40 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 69.000.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="12">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Batok, Kecamatan Gemarang, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="13"
-              aria-label="Lihat foto aset tanah dan bangunan di Desa Batok, Kecamatan Gemarang, Kabupaten Madiun."
-            >
-              <img
-                src="assets/imam1-1.png"
-                alt="Tampak depan aset tanah dan bangunan di  Desa Batok, Kecamatan Gemarang, Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Batok</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Batok, Kecamatan
-                Gemarang, Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>974 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>500 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 306.000.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="13">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="tanah"
-            data-search="tanah di Desa Batok, Kecamatan Gemarang, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="14"
-              aria-label="Lihat foto aset tanah di Desa Batok, Kecamatan Gemarang, Kabupaten Madiun."
-            >
-              <img
-                src="assets/amini-1.png"
-                alt="Tampak depan aset tanah di Desa Batok, Kecamatan Gemarang, Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH</span>
-              </div>
-              <h3>Tanah - Desa Batok</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Batok, Kecamatan
-                Gemarang, Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>6.090 m²</strong></div>
-                <div>
-                  <small>Dokumen</small><strong>00785 a.n. Siti Amini</strong>
-                </div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 370.000.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="14">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Sidomulyo, Kecamatan Wonoasri, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="16"
-              aria-label="Lihat foto aset tanah dan bangunan di Desa Sidomulyo, Kecamatan Wonoasri, Kabupaten Madiun."
-            >
-              <img
-                src="assets/mulyadi-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Desa Sidomulyo, Kecamatan Wonoasri, Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Sidomulyo</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Sidomulyo, Kecamatan
-                Wonoasri, Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>342 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>240 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 660.700.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="16">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Sidomulyo, Kecamatan Wonoasri, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="17"
-              aria-label="Lihat foto aset tanah dan bangunan di Desa Sidomulyo, Kecamatan Wonoasri, Kabupaten Madiun."
-            >
-              <img
-                src="assets/mulyadi1-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Desa Sidomulyo, Kecamatan Wonoasri, Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Sidomulyo</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Sidomulyo, Kecamatan
-                Wonoasri, Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>485 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>70 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 445.900.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="17">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Jl. Klana Sewandana, Desa Plumpungrejo, Kecamatan Wonoasri, Kab. Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="18"
-              aria-label="Lihat foto aset tanah dan bangunan di Jl. Klana Sewandana, Desa Plumpungrejo, Kecamatan Wonoasri, Kab. Madiun."
-            >
-              <img
-                src="assets/mulyadi2-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Jl. Klana Sewandana, Desa Plumpungrejo, Kecamatan Wonoasri, Kab. Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Plumpungrejo</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Jl. Klana Sewandana, Desa
-                Plumpungrejo, Kecamatan Wonoasri, Kab. Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>485 m²</strong></div>
-                <div><small>Luas bangunan 1</small><strong>60 m²</strong></div>
-                <div><small>Luas bangunan 2</small><strong>150 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 353.900.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="18">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Kebonagung, Kecamatan Balerejo, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="19"
-              aria-label="Lihat foto aset tanah dan bangunan di Desa Kebonagung, Kecamatan Balerejo, Kabupaten Madiun."
-            >
-              <img
-                src="assets/sunjoto-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Desa Kebonagung, Kecamatan Balerejo, Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Kebonagung</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Kebonagung, Kecamatan
-                Balerejo, Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>814 m²</strong></div>
-                <div><small>Luas bangunan 1</small><strong>315 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 837.700.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="19">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Dimong, Kecamatan Madiun, Kabupaten Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="20"
-              aria-label="Lihat foto aset tanah dan bangunan di Desa Dimong, Kecamatan Madiun, Kabupaten Madiun."
-            >
-              <img
-                src="assets/sugeng-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Desa Dimong, Kecamatan Madiun, Kabupaten Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Dimong</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Dimong, Kecamatan Madiun,
-                Kabupaten Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>450 m²</strong></div>
-                <div><small>Luas toko</small><strong>49 m²</strong></div>
-                <div><small>Luas gudang</small><strong>123 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 779.300.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="20">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Desa Balerejo, Kecamatan Balerejo, Kab. Madiun, Jawa Timur."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="21"
-              aria-label="Lihat foto aset tanah dan bangunan di Desa Balerejo, Kecamatan Balerejo, Kab. Madiun, Jawa Timur."
-            >
-              <img
-                src="assets/mulyadi4-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Desa Balerejo, Kecamatan Balerejo, Kab. Madiun, Jawa Timur."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Balerejo</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Desa Balerejo, Kecamatan
-                Balerejo, Kab. Madiun, Jawa Timur.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>575 m²</strong></div>
-                <div><small>Luas bangunan</small><strong>415 m²</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 985.300.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="21">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article
-            class="property-card"
-            data-type="bangunan"
-            data-search="tanah bangunan di Jl. Lingkungan Perumahan Desa Mejayan Kec. Mejayan Kab. Madiun."
-          >
-            <button
-              class="property-image-button open-modal"
-              data-property="22"
-              aria-label="Lihat foto aset tanah dan bangunan di Jl. Lingkungan Perumahan Desa Mejayan Kec. Mejayan Kab. Madiun."
-            >
-              <img
-                src="assets/sri-1.png"
-                alt="Tampak depan aset tanah dan bangunan di Jl. Lingkungan Perumahan Desa Mejayan Kec. Mejayan Kab. Madiun."
-                class="property-image"
-              />
-              <span class="image-count">▧ 4 foto & detail</span>
-            </button>
-            <div class="property-content">
-              <div class="card-meta">
-                <span class="status-pill">Informasi aset</span
-                ><span class="asset-type">TANAH & BANGUNAN</span>
-              </div>
-              <h3>Tanah & Bangunan - Desa Mejayan</h3>
-              <p class="location">
-                <span aria-hidden="true">⌖</span> Jl. Lingkungan Perumahan Desa
-                Mejayan Kec. Mejayan Kab. Madiun.
-              </p>
-              <div class="property-stats">
-                <div><small>Luas tanah</small><strong>1.283 m²</strong></div>
-                <div><small>Kondisi Bangunan</small><strong>20 %</strong></div>
-              </div>
-              <div class="card-footer">
-                <div>
-                  <small>Harga limit</small
-                  ><strong class="price">Rp 1.162.865.000</strong>
-                </div>
-                <button class="detail-button open-modal" data-property="22">
-                  Lihat detail <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-            </div>
-          </article>
-        </div>
-        <div class="empty-state" id="emptyState" hidden>
-          <strong>Aset tidak ditemukan.</strong>
-          <p>Coba kata kunci atau filter yang berbeda.</p>
-        </div>
-      </section>
-
-      <section class="info-band">
-        <div class="container info-band-inner">
-          <div class="info-icon">i</div>
-          <div>
-            <h2>Butuh informasi lebih lanjut?</h2>
-            <p>
-              Hubungi petugas untuk memperoleh informasi resmi mengenai objek,
-              persyaratan, jadwal, dan tata cara lelang.
-            </p>
-          </div>
-          <a class="button button-red" href="#kontak"
-            >Kontak Petugas <span aria-hidden="true">↗</span></a
-          >
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer" id="kontak">
-      <div class="container footer-main">
-        <div class="footer-brand">
-          <span class="brand-mark">BJ</span>
-          <div>
-            <strong>ASET LELANG</strong>
-            <p>Informasi aset tanah dan bangunan</p>
-          </div>
-        </div>
-        <div class="footer-address">
-          <span class="footer-label">KANTOR INFORMASI</span>
-          <p>
-            PT Bank Jatim Cabang Caruban<br />Jl. Panglima Sudirman No. 164,
-            Kab. Madiun
-          </p>
-        </div>
-
-        <div class="footer-contacts">
-          <span class="footer-label">KONTAK PETUGAS</span>
-          <p>
-            <strong>Oskar</strong><br />
-            <a
-              href="https://wa.me/628123354332?text=Halo%20Kak%20Oskar%2C%20saya%20tertarik%20dengan%20informasi%20aset%20lelang%20Bank%20Jatim.%20Mohon%20informasi%20lebih%20lanjut."
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              0812 3354 332 — WhatsApp
-            </a>
-            <br /><br />
-
-            <strong>Prandika</strong><br />
-            <a
-              href="https://wa.me/6282234377432?text=Halo%20Kak%20Priandika%2C%20saya%20tertarik%20dengan%20informasi%20aset%20lelang%20Bank%20Jatim.%20Mohon%20informasi%20lebih%20lanjut."
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              0822 3437 7432 — WhatsApp
-            </a>
-            <br /><br />
-
-            <strong>Gita</strong><br />
-            <a
-              href="https://wa.me/6281333960966?text=Halo%20Kak%20Gita%2C%20saya%20tertarik%20dengan%20informasi%20aset%20lelang%20Bank%20Jatim.%20Mohon%20informasi%20lebih%20lanjut."
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              0813 3396 0966 — WhatsApp
-            </a>
-          </p>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <div class="container">
-          <span>© <span id="currentYear"></span> Katalog Aset Lelang</span
-          ><span
-            >Pastikan seluruh informasi diverifikasi melalui kanal resmi.</span
-          >
-        </div>
-      </div>
-    </footer>
-
-    <div
-      class="modal"
-      id="propertyModal"
-      aria-hidden="true"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modalTitle"
-    >
-      <div class="modal-backdrop" data-close-modal></div>
-      <div class="modal-panel" role="document">
-        <button class="modal-close" id="modalClose" aria-label="Tutup detail">
-          ×
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span>Cetak 1 Halaman</span>
         </button>
-        <div class="modal-gallery">
-          <div class="gallery-main">
-            <img id="mainGalleryImage" src="" alt="Foto detail aset" /><button
-              class="gallery-arrow gallery-prev"
-              id="galleryPrev"
-              aria-label="Foto sebelumnya"
-            >
-              ‹</button
-            ><button
-              class="gallery-arrow gallery-next"
-              id="galleryNext"
-              aria-label="Foto berikutnya"
-            >
-              ›</button
-            ><span class="gallery-counter" id="galleryCounter">1 / 4</span>
-          </div>
-          <div class="gallery-thumbs" id="galleryThumbs"></div>
-        </div>
-        <div class="modal-details">
-          <span class="section-kicker" id="modalType">DETAIL ASET</span>
-          <h2 id="modalTitle">Nama aset</h2>
-          <p class="modal-location" id="modalLocation"></p>
-          <div class="modal-price-box">
-            <small>Harga limit (contoh)</small><strong id="modalPrice"></strong
-            ><span>Harga dan status wajib dikonfirmasi ke petugas resmi.</span>
-          </div>
-          <div class="detail-list" id="modalFacts"></div>
-          <div class="modal-description">
-            <h3>Lokasi aset</h3>
-            <p id="modalAddress"></p>
-            <h3>Informasi & kontak</h3>
-          </div>
-          <a
-            class="button button-red modal-contact"
-            id="modalContact"
-            href="#"
-            onclick="return false;"
-          >
-            Hubungi Petugas <span aria-hidden="true">↗</span>
-          </a>
+      </div>
+    </div>
+  </header>
 
-          <div id="pilihanPetugas" class="pilihan-petugas" hidden>
-            <a
-              href="https://wa.me/628123354332?text=Halo%20Kak%20Oskar%2C%20saya%20tertarik%20dengan%20informasi%20aset%20lelang%20Bank%20Jatim.%20Mohon%20informasi%20lebih%20lanjut."
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              WhatsApp Oskar
-            </a>
-            <a
-              href="https://wa.me/6282234377432?text=Halo%20Kak%20Priandika%2C%20saya%20tertarik%20dengan%20informasi%20aset%20lelang%20Bank%20Jatim.%20Mohon%20informasi%20lebih%20lanjut."
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              WhatsApp Prandika
-            </a>
-            <a
-              href="https://wa.me/6281333960966?text=Halo%20Kak%20Gita%2C%20saya%20tertarik%20dengan%20informasi%20aset%20lelang%20Bank%20Jatim.%20Mohon%20informasi%20lebih%20lanjut."
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              WhatsApp Gita
-            </a>
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 min-h-0 max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-2 flex flex-col gap-2">
+
+    <!-- 2. BARIS 6 KARTU KPI UTAMA -->
+    <section aria-label="Ringkasan Kinerja Utama" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 shrink-0 print-kpi-grid">
+
+      <!-- KPI 1: TOTAL DPK -->
+      <div class="bg-white rounded-lg px-3.5 py-1.5 shadow-sm border border-slate-200 card-border relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-0.5 bg-[#B81D24]"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">TOTAL DPK</span>
+          <span id="kpiDpkPct" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 tabular-nums">
+            Capaian: 83,91%
+          </span>
+        </div>
+        <div class="mt-0.5 flex items-baseline justify-between">
+          <div class="text-lg xl:text-xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+            <span class="text-xs font-semibold text-slate-400 mr-0.5">Rp</span><span id="kpiDpkVal">503.176</span>
           </div>
+          <span class="text-[10px] text-slate-400 font-medium">Juta</span>
+        </div>
+        <div class="mt-0.5 pt-0.5 border-t border-slate-100 flex items-center justify-between text-[10px] tabular-nums">
+          <span class="text-slate-400 font-medium">Target</span>
+          <span id="kpiDpkTargetVal" class="font-bold text-slate-600">Rp 599.634</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: TOTAL KREDIT -->
+      <div class="bg-white rounded-lg px-3.5 py-1.5 shadow-sm border border-slate-200 card-border relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-0.5 bg-amber-500"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">TOTAL KREDIT</span>
+          <span id="kpiKreditPct" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 tabular-nums">
+            Capaian: 91,16%
+          </span>
+        </div>
+        <div class="mt-0.5 flex items-baseline justify-between">
+          <div class="text-lg xl:text-xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+            <span class="text-xs font-semibold text-slate-400 mr-0.5">Rp</span><span id="kpiKreditVal">624.955</span>
+          </div>
+          <span class="text-[10px] text-slate-400 font-medium">Juta</span>
+        </div>
+        <div class="mt-0.5 pt-0.5 border-t border-slate-100 flex items-center justify-between text-[10px] tabular-nums">
+          <span class="text-slate-400 font-medium">Target</span>
+          <span id="kpiKreditTargetVal" class="font-bold text-slate-600">Rp 685.531</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: TOTAL LABA -->
+      <div class="bg-white rounded-lg px-3.5 py-1.5 shadow-sm border border-slate-200 card-border relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-0.5 bg-emerald-600"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">TOTAL LABA</span>
+          <span id="kpiLabaPct" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">
+            Capaian: 101,14%
+          </span>
+        </div>
+        <div class="mt-0.5 flex items-baseline justify-between">
+          <div class="text-lg xl:text-xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+            <span class="text-xs font-semibold text-slate-400 mr-0.5">Rp</span><span id="kpiLabaVal">35.780</span>
+          </div>
+          <span class="text-[10px] text-slate-400 font-medium">Juta</span>
+        </div>
+        <div class="mt-0.5 pt-0.5 border-t border-slate-100 flex items-center justify-between text-[10px] tabular-nums">
+          <span class="text-slate-400 font-medium">Target</span>
+          <span id="kpiLabaTargetVal" class="font-bold text-slate-600">Rp 35.378</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: TOTAL ASSET -->
+      <div class="bg-white rounded-lg px-3.5 py-1.5 shadow-sm border border-slate-200 card-border relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-0.5 bg-slate-700"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">TOTAL ASSET</span>
+          <span id="kpiAssetDateBadge" class="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+            Posisi 22 Des 2026
+          </span>
+        </div>
+        <div class="mt-0.5 flex items-baseline justify-between">
+          <div class="text-lg xl:text-xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+            <span class="text-xs font-semibold text-slate-400 mr-0.5">Rp</span><span id="kpiAssetVal">643.548</span>
+          </div>
+          <span class="text-[10px] text-slate-400 font-medium">Juta</span>
+        </div>
+      </div>
+
+      <!-- KPI 5: NPL -->
+      <div class="bg-white rounded-lg px-3.5 py-1.5 shadow-sm border border-slate-200 card-border relative overflow-hidden flex flex-col justify-between">
+        <div class="absolute top-0 left-0 w-full h-0.5 bg-[#99151B]"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">NPL</span>
+          <span id="kpiNplBadge" class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+            Sehat (&lt; 5%)
+          </span>
+        </div>
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <div id="kpiNplVal" class="text-lg xl:text-xl font-extrabold text-slate-900 tabular-nums tracking-tight shrink-0">
+            3,24%
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded px-2 py-0.5 tabular-nums text-[9px] leading-snug min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-400">NOA</span>
+              <strong id="kpiNplNoa" class="font-extrabold text-slate-800">109</strong>
+            </div>
+            <div class="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-0.5 mt-0.5">
+              <span class="font-semibold text-slate-400">OS</span>
+              <strong id="kpiNplOs" class="font-extrabold text-slate-800 truncate">20.250</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 6: LDR -->
+      <div class="bg-white rounded-lg px-3.5 py-1.5 shadow-sm border border-slate-200 card-border relative overflow-hidden">
+        <div id="kpiLdrTopBar" class="absolute top-0 left-0 w-full h-0.5 bg-amber-500"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">LDR</span>
+          <span id="kpiLdrBadge" class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full tabular-nums">
+            &gt; 95% (Ketat)
+          </span>
+        </div>
+        <div class="mt-0.5 flex items-baseline justify-between">
+          <div id="kpiLdrVal" class="text-lg xl:text-xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+            124,08%
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 3. AREA UTAMA: KOLOM KIRI (2 KARTU DPK & KREDIT) & KOLOM KANAN (4 GRAFIK TREN BERTUMPUK VERTIKAL) -->
+    <section aria-label="Rincian Kinerja dan Tren Harian" class="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-2.5 print-main-grid">
+
+      <!-- KOLOM KIRI (5/12): 2 KARTU UTAMA BERTUMPUK VERTIKAL -->
+      <div class="xl:col-span-5 min-h-0 flex flex-col gap-2.5 print-left-col">
+
+        <!-- KARTU 1: DPK CABANG CARUBAN & NOA DPK -->
+        <div class="flex-1 bg-white rounded-lg p-3 shadow-sm border border-slate-200 card-border flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-4 rounded-full bg-[#B81D24]"></span>
+              <h2 id="titleCardDpk" class="text-xs font-extrabold text-slate-800 uppercase tracking-tight">DPK KONSOLIDASI &amp; NOA DPK</h2>
+            </div>
+            <span id="badgeTotalNoaDpk" class="text-[10.5px] font-bold text-[#B81D24] bg-red-50 px-2 py-0.5 rounded border border-red-100 tabular-nums">
+              TOTAL NOA: 73.998
+            </span>
+          </div>
+
+          <div class="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <!-- Tabel Kiri -->
+            <div class="sm:col-span-8 overflow-x-auto print-table-wrap">
+              <table class="w-full text-left border-collapse tbl-compact">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500 bg-slate-50">
+                    <th class="px-1.5">Keterangan</th>
+                    <th class="px-1 text-right">NOA</th>
+                    <th class="px-1 text-right">Perolehan</th>
+                    <th class="px-1 text-right">Target</th>
+                    <th class="px-1.5 text-right">% Perolehan</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyDpk" class="divide-y divide-slate-100 text-[11px] tabular-nums">
+                  <tr onclick="openSegmentModal('giro')" class="hover:bg-red-50/60 cursor-pointer transition-colors" title="Klik untuk melihat rincian Giro">
+                    <td class="px-1.5 font-semibold text-slate-800">GIRO</td>
+                    <td class="px-1 text-right text-slate-600">1.403</td>
+                    <td class="px-1 text-right font-semibold text-slate-800">127.956</td>
+                    <td class="px-1 text-right text-slate-500">227.483</td>
+                    <td class="px-1.5 text-right font-bold text-amber-600">56,25%</td>
+                  </tr>
+                  <tr onclick="openSegmentModal('tabungan')" class="hover:bg-red-50/60 cursor-pointer transition-colors" title="Klik untuk melihat rincian Tabungan">
+                    <td class="px-1.5 font-semibold text-slate-800">TABUNGAN</td>
+                    <td class="px-1 text-right text-slate-600">72.134</td>
+                    <td class="px-1 text-right font-semibold text-slate-800">268.018</td>
+                    <td class="px-1 text-right text-slate-500">281.443</td>
+                    <td class="px-1.5 text-right font-bold text-amber-600">95,23%</td>
+                  </tr>
+                  <tr onclick="openSegmentModal('deposito')" class="hover:bg-red-50/60 cursor-pointer transition-colors" title="Klik untuk melihat rincian Deposito">
+                    <td class="px-1.5 font-semibold text-slate-800">DEPOSITO</td>
+                    <td class="px-1 text-right text-slate-600">561</td>
+                    <td class="px-1 text-right font-semibold text-slate-800">107.202</td>
+                    <td class="px-1 text-right text-slate-500">90.708</td>
+                    <td class="px-1.5 text-right font-bold text-emerald-600">118,18%</td>
+                  </tr>
+                </tbody>
+                <tfoot id="tfootDpk">
+                  <tr class="bg-slate-100 border-t border-slate-300 text-[11px] font-extrabold text-slate-900 tabular-nums">
+                    <td class="px-1.5">TOTAL DPK</td>
+                    <td class="px-1 text-right">73.998</td>
+                    <td class="px-1 text-right">503.176</td>
+                    <td class="px-1 text-right">599.634</td>
+                    <td class="px-1.5 text-right text-amber-700">83,91%</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- Diagram Lingkaran & Legend Kanan -->
+            <div class="sm:col-span-4 flex flex-col items-center justify-center bg-slate-50/90 rounded-lg p-2 border border-slate-200/80 h-full print-donut-wrap">
+              <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">NOA DPK</div>
+              <div class="relative w-[92px] h-[92px] shrink-0 flex items-center justify-center chart-ring-animate">
+                <canvas id="noaDpkChart" width="92" height="92" class="block"></canvas>
+                <div id="centerNoaDpk" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none transition-all duration-200">
+                  <span id="centerNoaDpkLabel" class="text-[8.5px] text-slate-400 leading-none">Tabungan</span>
+                  <span id="centerNoaDpkVal" class="text-[11px] font-extrabold text-emerald-500 tabular-nums leading-tight">97,35%</span>
+                </div>
+              </div>
+              <div class="w-full mt-2 space-y-0.5 text-[10px] tabular-nums">
+                <div onclick="openSegmentModal('tabungan')" class="legend-row flex items-center justify-between" data-chart="0" data-index="0" title="Klik untuk rincian Tabungan">
+                  <span class="flex items-center gap-1.5 text-emerald-700 font-semibold truncate"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>Tabungan</span>
+                  <span id="legendDpkTabungan" class="font-extrabold text-emerald-700">97,35%</span>
+                </div>
+                <div onclick="openSegmentModal('giro')" class="legend-row flex items-center justify-between" data-chart="0" data-index="1" title="Klik untuk rincian Giro">
+                  <span class="flex items-center gap-1.5 text-slate-600 truncate"><span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>Giro</span>
+                  <span id="legendDpkGiro" class="font-bold text-slate-800">1,89%</span>
+                </div>
+                <div onclick="openSegmentModal('deposito')" class="legend-row flex items-center justify-between" data-chart="0" data-index="2" title="Klik untuk rincian Deposito">
+                  <span class="flex items-center gap-1.5 text-slate-600 truncate"><span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>Deposito</span>
+                  <span id="legendDpkDeposito" class="font-bold text-slate-800">0,76%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KARTU 2: KREDIT CABANG CARUBAN & NOA KREDIT -->
+        <div class="flex-1 bg-white rounded-lg p-3 shadow-sm border border-slate-200 card-border flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-4 rounded-full bg-amber-500"></span>
+              <h2 id="titleCardKredit" class="text-xs font-extrabold text-slate-800 uppercase tracking-tight">KREDIT KONSOLIDASI &amp; NOA KREDIT</h2>
+            </div>
+            <span id="badgeTotalNoaKredit" class="text-[10.5px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200/70 tabular-nums">
+              TOTAL NOA: 4.140
+            </span>
+          </div>
+
+          <div class="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <!-- Tabel Kiri -->
+            <div class="sm:col-span-8 overflow-x-auto print-table-wrap">
+              <table class="w-full text-left border-collapse tbl-compact">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500 bg-slate-50">
+                    <th class="px-1.5">Keterangan</th>
+                    <th class="px-1 text-right">NOA</th>
+                    <th class="px-1 text-right">Perolehan</th>
+                    <th class="px-1 text-right">Target</th>
+                    <th class="px-1.5 text-right">% Perolehan</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyKredit" class="divide-y divide-slate-100 text-[11px] tabular-nums">
+                  <tr onclick="openSegmentModal('ritel')" class="hover:bg-amber-50/70 cursor-pointer transition-colors" title="Klik untuk melihat rincian Kredit Ritel">
+                    <td class="px-1.5 font-semibold text-slate-800">RITEL</td>
+                    <td class="px-1 text-right text-slate-600">189</td>
+                    <td class="px-1 text-right font-semibold text-slate-800">121.710</td>
+                    <td class="px-1 text-right text-slate-500">128.438</td>
+                    <td class="px-1.5 text-right font-bold text-amber-600">94,76%</td>
+                  </tr>
+                  <tr onclick="openSegmentModal('mikro')" class="hover:bg-amber-50/70 cursor-pointer transition-colors" title="Klik untuk melihat rincian Kredit Mikro">
+                    <td class="px-1.5 font-semibold text-slate-800">MIKRO</td>
+                    <td class="px-1 text-right text-slate-600">1.126</td>
+                    <td class="px-1 text-right font-semibold text-slate-800">127.106</td>
+                    <td class="px-1 text-right text-slate-500">144.551</td>
+                    <td class="px-1.5 text-right font-bold text-amber-600">87,93%</td>
+                  </tr>
+                  <tr onclick="openSegmentModal('konsumer')" class="hover:bg-amber-50/70 cursor-pointer transition-colors" title="Klik untuk melihat rincian Konsumer">
+                    <td class="px-1.5 font-semibold text-slate-800">KONSUMER</td>
+                    <td class="px-1 text-right text-slate-600">2.825</td>
+                    <td class="px-1 text-right font-semibold text-slate-800">376.139</td>
+                    <td class="px-1 text-right text-slate-500">412.542</td>
+                    <td class="px-1.5 text-right font-bold text-amber-600">91,16%</td>
+                  </tr>
+                </tbody>
+                <tfoot id="tfootKredit">
+                  <tr class="bg-slate-100 border-t border-slate-300 text-[11px] font-extrabold text-slate-900 tabular-nums">
+                    <td class="px-1.5">TOTAL KREDIT</td>
+                    <td class="px-1 text-right">4.140</td>
+                    <td class="px-1 text-right">624.955</td>
+                    <td class="px-1 text-right">685.531</td>
+                    <td class="px-1.5 text-right text-amber-700">91,16%</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- Diagram Lingkaran & Legend Kanan -->
+            <div class="sm:col-span-4 flex flex-col items-center justify-center bg-slate-50/90 rounded-lg p-2 border border-slate-200/80 h-full print-donut-wrap">
+              <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">NOA KREDIT</div>
+              <div class="relative w-[92px] h-[92px] shrink-0 flex items-center justify-center chart-ring-animate" style="animation-delay: 0.1s;">
+                <canvas id="noaKreditChart" width="92" height="92" class="block"></canvas>
+                <div id="centerNoaKredit" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none transition-all duration-200">
+                  <span id="centerNoaKreditLabel" class="text-[8.5px] text-slate-400 leading-none">Konsumer</span>
+                  <span id="centerNoaKreditVal" class="text-[11px] font-extrabold text-emerald-500 tabular-nums leading-tight">68,24%</span>
+                </div>
+              </div>
+              <div class="w-full mt-2 space-y-0.5 text-[10px] tabular-nums">
+                <div onclick="openSegmentModal('konsumer')" class="legend-row flex items-center justify-between" data-chart="1" data-index="0" title="Klik untuk rincian Konsumer">
+                  <span class="flex items-center gap-1.5 text-emerald-700 font-semibold truncate"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>Konsumer</span>
+                  <span id="legendKreditKonsumer" class="font-extrabold text-emerald-700">68,24%</span>
+                </div>
+                <div onclick="openSegmentModal('mikro')" class="legend-row flex items-center justify-between" data-chart="1" data-index="1" title="Klik untuk rincian Mikro">
+                  <span class="flex items-center gap-1.5 text-slate-600 truncate"><span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>Mikro</span>
+                  <span id="legendKreditMikro" class="font-bold text-slate-800">27,20%</span>
+                </div>
+                <div onclick="openSegmentModal('ritel')" class="legend-row flex items-center justify-between" data-chart="1" data-index="2" title="Klik untuk rincian Ritel">
+                  <span class="flex items-center gap-1.5 text-slate-600 truncate"><span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>Ritel</span>
+                  <span id="legendKreditRitel" class="font-bold text-slate-800">4,57%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- KOLOM KANAN (7/12): 4 GRAFIK TREN HARIAN BERTUMPUK VERTIKAL (DPK, KREDIT, LABA, NPL) -->
+      <div class="xl:col-span-7 min-h-0 flex flex-col gap-2.5 sm:gap-1.5 print-right-col">
+
+        <!-- 1. GRAFIK DPK -->
+        <div class="chart-box-dpk flex-[1.35] min-h-[215px] sm:min-h-[175px] xl:min-h-0 bg-white rounded-lg px-2.5 py-2 sm:py-1.5 shadow-sm border border-slate-200 card-border flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1 sm:pb-0.5 mb-1 sm:mb-0.5 border-b border-slate-100 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-3 rounded-full bg-[#B81D24]"></span>
+              <h3 id="titleChartDpk" class="text-[10.5px] font-extrabold uppercase tracking-tight text-slate-800">
+                GRAFIK DPK KONSOLIDASI
+              </h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <!-- Opsi Pilih Grafik DPK per Segmen -->
+              <div class="no-print inline-flex p-0.5 bg-slate-100 border border-slate-200/80 rounded-md" role="group" aria-label="Filter Segmen Grafik DPK">
+                <button type="button" onclick="setDpkChartSegment('total')" data-dpk-seg="total" class="dpk-seg-btn px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#B81D24] text-white shadow-2xs transition cursor-pointer">
+                  Total
+                </button>
+                <button type="button" onclick="setDpkChartSegment('tabungan')" data-dpk-seg="tabungan" class="dpk-seg-btn px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                  Tabungan
+                </button>
+                <button type="button" onclick="setDpkChartSegment('giro')" data-dpk-seg="giro" class="dpk-seg-btn px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                  Giro
+                </button>
+                <button type="button" onclick="setDpkChartSegment('deposito')" data-dpk-seg="deposito" class="dpk-seg-btn px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                  Deposito
+                </button>
+              </div>
+              <div class="flex items-center gap-2 text-[9.5px] bg-slate-50 px-2 py-0.5 rounded border border-slate-200/80 tabular-nums">
+                <span>22 Des: <strong id="chartDpkCurrent" class="text-[#B81D24]">503.176</strong></span>
+                <span class="text-slate-300">|</span>
+                <span>Target: <strong id="chartDpkTarget" class="text-amber-600">599.634</strong></span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-scroll-container flex-1 min-h-0 relative w-full overflow-x-auto sm:overflow-visible">
+            <div id="dpkTrendWrapper" class="h-full w-full relative">
+              <canvas id="dpkTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. GRAFIK KREDIT -->
+        <div class="chart-box-kredit flex-[1.35] min-h-[215px] sm:min-h-[175px] xl:min-h-0 bg-white rounded-lg px-2.5 py-2 sm:py-1.5 shadow-sm border border-slate-200 card-border flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1 sm:pb-0.5 mb-1 sm:mb-0.5 border-b border-slate-100 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-3 rounded-full bg-amber-500"></span>
+              <h3 id="titleChartKredit" class="text-[10.5px] font-extrabold uppercase tracking-tight text-slate-800">
+                GRAFIK KREDIT KONSOLIDASI
+              </h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <!-- Opsi Pilih Grafik Kredit per Segmen -->
+              <div class="no-print inline-flex p-0.5 bg-slate-100 border border-slate-200/80 rounded-md" role="group" aria-label="Filter Segmen Grafik Kredit">
+                <button type="button" onclick="setKreditChartSegment('total')" data-kredit-seg="total" class="kredit-seg-btn px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-amber-500 text-white shadow-2xs transition cursor-pointer">
+                  Total
+                </button>
+                <button type="button" onclick="setKreditChartSegment('konsumer')" data-kredit-seg="konsumer" class="kredit-seg-btn px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                  Konsumer
+                </button>
+                <button type="button" onclick="setKreditChartSegment('mikro')" data-kredit-seg="mikro" class="kredit-seg-btn px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                  Mikro
+                </button>
+                <button type="button" onclick="setKreditChartSegment('ritel')" data-kredit-seg="ritel" class="kredit-seg-btn px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                  Ritel
+                </button>
+              </div>
+              <div class="flex items-center gap-2 text-[9.5px] bg-slate-50 px-2 py-0.5 rounded border border-slate-200/80 tabular-nums">
+                <span>22 Des: <strong id="chartKreditCurrent" class="text-[#B81D24]">624.955</strong></span>
+                <span class="text-slate-300">|</span>
+                <span>Target: <strong id="chartKreditTarget" class="text-amber-600">685.531</strong></span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-scroll-container flex-1 min-h-0 relative w-full overflow-x-auto sm:overflow-visible">
+            <div id="kreditTrendWrapper" class="h-full w-full relative">
+              <canvas id="kreditTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. GRAFIK LABA -->
+        <div class="chart-box-laba flex-[1.35] min-h-[205px] sm:min-h-[165px] xl:min-h-0 bg-white rounded-lg px-2.5 py-2 sm:py-1.5 shadow-sm border border-slate-200 card-border flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1 sm:pb-0.5 mb-1 sm:mb-0.5 border-b border-slate-100 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-3 rounded-full bg-emerald-600"></span>
+              <h3 id="titleChartLaba" class="text-[10.5px] font-extrabold uppercase tracking-tight text-slate-800">
+                GRAFIK LABA KONSOLIDASI
+              </h3>
+            </div>
+            <div class="flex items-center gap-2 text-[9.5px] bg-slate-50 px-2 py-0.5 rounded border border-slate-200/80 tabular-nums">
+              <span>22 Des: <strong id="chartLabaCurrent" class="text-emerald-700">35.780</strong></span>
+              <span class="text-slate-300">|</span>
+              <span>Target: <strong id="chartLabaTarget" class="text-amber-600">35.378</strong></span>
+            </div>
+          </div>
+          <div class="chart-scroll-container flex-1 min-h-0 relative w-full overflow-x-auto sm:overflow-visible">
+            <div id="labaTrendWrapper" class="h-full w-full relative">
+              <canvas id="labaTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. GRAFIK NPL -->
+        <div class="chart-box-npl flex-[1.35] min-h-[205px] sm:min-h-[165px] xl:min-h-0 bg-white rounded-lg px-2.5 py-2 sm:py-1.5 shadow-sm border border-slate-200 card-border flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1 sm:pb-0.5 mb-1 sm:mb-0.5 border-b border-slate-100 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-3 rounded-full bg-slate-700"></span>
+              <h3 id="titleChartNpl" class="text-[10.5px] font-extrabold uppercase tracking-tight text-slate-800">
+                GRAFIK NPL KONSOLIDASI
+              </h3>
+            </div>
+            <div class="flex items-center gap-2 text-[9.5px] bg-slate-50 px-2 py-0.5 rounded border border-slate-200/80 tabular-nums">
+              <span>22 Des: <strong id="chartNplCurrent" class="text-[#B81D24]">3,24%</strong></span>
+              <span class="text-slate-300">|</span>
+              <span>Target NPL: <strong id="chartNplTarget" class="text-amber-600">1,61%</strong></span>
+            </div>
+          </div>
+          <div class="chart-scroll-container flex-1 min-h-0 relative w-full overflow-x-auto sm:overflow-visible">
+            <div id="nplTrendWrapper" class="h-full w-full relative">
+              <canvas id="nplTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL / POP-UP RINCIAN SEGMEN -->
+  <div id="segmentDetailModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="modalSegmentTitle">
+    <div id="modalDialogCard" class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden modal-card-animate">
+      <!-- Header Modal -->
+      <div id="modalHeaderBar" class="bg-gradient-to-r from-[#99151B] via-[#B81D24] to-[#C6302C] text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <span id="modalCategoryBadge" class="inline-block text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded text-amber-200 mb-0.5">
+            DPK CABANG CARUBAN
+          </span>
+          <h3 id="modalSegmentTitle" class="text-base sm:text-lg font-extrabold tracking-tight">
+            Rincian Segmen Tabungan
+          </h3>
+        </div>
+        <button type="button" onclick="closeSegmentModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer" aria-label="Tutup Pop-up">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Body Modal -->
+      <div class="p-5 space-y-4">
+        <!-- 4 Ringkasan Metrik Utama Segmen -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 tabular-nums">
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Total NOA</div>
+            <div id="modalNoaValue" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">71.719</div>
+            <div id="modalNoaShare" class="text-[10px] font-semibold text-[#B81D24]">97,34% Porsi NOA</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Perolehan</div>
+            <div id="modalPerolehanValue" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Rp 261.261</div>
+            <div class="text-[10px] text-slate-400">Dalam Juta</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Target</div>
+            <div id="modalTargetValue" class="text-sm sm:text-base font-extrabold text-slate-700 mt-0.5">Rp 278.940</div>
+            <div class="text-[10px] text-slate-400">Dalam Juta</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+            <div class="text-[10px] font-bold uppercase text-slate-400">% Capaian</div>
+            <div id="modalPctValue" class="text-sm sm:text-base font-extrabold text-amber-600 mt-0.5">93,66%</div>
+            <div id="modalSelisihValue" class="text-[10px] font-medium text-slate-500">-17.679 Juta</div>
+          </div>
+        </div>
+
+        <!-- Progress Bar Pencapaian Target -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-semibold text-slate-700">Realisasi terhadap Target Segmen</span>
+            <span id="modalProgressLabel" class="font-extrabold text-slate-900 tabular-nums">93,66%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="modalProgressBar" class="h-full rounded-full transition-all duration-500 bg-[#B81D24]" style="width: 93.66%;"></div>
+          </div>
+        </div>
+
+        <!-- Tabel Rincian Sub-Produk / Komposisi -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 id="modalBreakdownHeading" class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+              Komposisi Produk Tabungan (NOA)
+            </h4>
+            <span class="text-[10.5px] text-slate-400 font-medium">Posisi 22 Des 2026</span>
+          </div>
+          <div class="border border-slate-200 rounded-xl overflow-hidden max-h-[260px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs tabular-nums">
+              <thead id="modalTableHead" class="bg-slate-100 text-slate-600 text-[10.5px] uppercase font-bold border-b border-slate-200 sticky top-0">
+              </thead>
+              <tbody id="modalTableBody" class="divide-y divide-slate-100">
+              </tbody>
+              <tfoot id="modalTableFoot" class="bg-slate-50 font-extrabold text-slate-900 border-t border-slate-200 sticky bottom-0">
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Modal -->
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between">
+        <span class="text-[11px] text-slate-500">Klik di luar area atau tekan <strong>ESC</strong> untuk menutup</span>
+        <button type="button" onclick="closeSegmentModal()" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIGURASI & TEMPLATE GOOGLE SHEETS -->
+  <div id="sheetConfigModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden modal-card-animate">
+      <div class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded text-emerald-100 mb-0.5">
+            INTEGRASI EXCEL &rarr; GOOGLE SHEETS REAL-TIME
+          </span>
+          <h3 class="text-base sm:text-lg font-extrabold tracking-tight">
+            Koneksi Otomatis <code>DASHBOARD CABANG CARUBAN.xlsx</code>
+          </h3>
+        </div>
+        <button type="button" onclick="closeSheetConfigModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs text-slate-700 max-h-[82vh] overflow-y-auto">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-slate-900">Langkah 1: Tambahkan Tab <code>DASHBOARD_FEED</code> di Google Sheets Anda</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="copySheetsTemplateTSV()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px] transition cursor-pointer">
+                Salin Template Tabel (Paste ke Sheets)
+              </button>
+              <button type="button" onclick="downloadSheetsTemplateCSV()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-[11px] transition cursor-pointer">
+                Unduh .CSV
+              </button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            Buka file <strong>DASHBOARD CABANG CARUBAN.xlsx</strong> di Google Sheets, buat 1 tab baru bernama <strong><code>DASHBOARD_FEED</code></strong>, klik sel <strong>A1</strong> lalu tekan <strong>Ctrl+V</strong> setelah menekan tombol <em>Salin Template Tabel</em> di atas.
+          </p>
+          <div id="copyFeedbackBanner" class="hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5">
+            Template berhasil disalin ke clipboard! Silakan buka Google Sheets &rarr; klik sel A1 &rarr; tekan Ctrl+V.
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="font-extrabold text-slate-900">Langkah 2: Publish Tab <code>DASHBOARD_FEED</code> ke Web (.csv) &amp; Tempel Link-nya</div>
+          <ol class="list-decimal list-inside text-[11px] text-slate-600 space-y-1">
+            <li>Di Google Sheets klik <strong>File &rarr; Share &rarr; Publish to web</strong>.</li>
+            <li>Pilih tab <strong><code>DASHBOARD_FEED</code></strong> dan ubah format menjadi <strong>Comma-separated values (.csv)</strong>, lalu klik <strong>Publish</strong>.</li>
+            <li>Tempel link CSV tersebut di bawah ini lalu klik <strong>Simpan &amp; Tarik Data</strong>:</li>
+          </ol>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="googleSheetCsvInput"
+              type="url"
+              placeholder="https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?gid=...&single=true&output=csv"
+              class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+            <button type="button" onclick="saveAndSyncGoogleSheet()" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs shrink-0 transition cursor-pointer">
+              Simpan &amp; Tarik Data
+            </button>
+          </div>
+          <div id="sheetSyncMessage" class="text-[11px] text-slate-500">
+            Status: Menggunakan data bawaan posisi <strong>21 Des 2026</strong>.
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between">
+        <button type="button" onclick="resetGoogleSheetUrl()" class="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer">
+          Putuskan Koneksi / Reset Default
+        </button>
+        <button type="button" onclick="closeSheetConfigModal()" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NOTIFIKASI CETAK (FALLBACK JIKA POPUP DIBLOKIR BROWSER) -->
+  <div id="printFallbackModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden modal-card-animate">
+      <div class="bg-gradient-to-r from-[#99151B] via-[#B81D24] to-[#C6302C] text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-extrabold tracking-tight">Cetak Dashboard (Google Sites)</h3>
+        <button type="button" onclick="closePrintFallbackModal()" class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-slate-700">
+        <p class="leading-relaxed">
+          Google Sites membatasi dialog cetak langsung dari dalam kotak sematan (<em>sandboxed iframe</em>). Silakan klik tombol di bawah untuk membuka halaman cetak khusus <strong>1 Halaman A4 Landscape</strong> di tab baru:
+        </p>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closePrintFallbackModal()" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition cursor-pointer">
+            Batal
+          </button>
+          <a id="directPrintBlobLink" href="#" target="_blank" rel="noopener noreferrer" onclick="setTimeout(closePrintFallbackModal, 300)" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#B81D24] hover:bg-[#99151B] text-white font-extrabold transition shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+            <span>Buka Halaman Cetak</span>
+          </a>
         </div>
       </div>
     </div>
-    <script src="script.js"></script>
-  </body>
+  </div>
+
+  <!-- JAVASCRIPT: DATA, CHARTS & AUTO-RESIZE EMBED -->
+  <script>
+    function isEmbeddedInIframe() {
+      try {
+        return window.self !== window.top;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function applyViewportLayoutMode() {
+      const embedded = isEmbeddedInIframe();
+      const isDesktop = window.innerWidth >= 1280;
+      document.body.classList.toggle('embedded-frame', embedded);
+      document.body.classList.toggle('standalone-desktop', !embedded && isDesktop);
+    }
+
+    // Sinkronkan tinggi dokumen ke parent iframe bila memungkinkan (seperti host yang mendukung postMessage)
+    function notifyParentFrameHeight() {
+      if (!isEmbeddedInIframe()) return;
+      try {
+        const docEl = document.documentElement;
+        const height = Math.max(
+          document.body ? document.body.scrollHeight : 0,
+          docEl ? docEl.scrollHeight : 0
+        );
+        if (height > 0 && window.parent && typeof window.parent.postMessage === 'function') {
+          window.parent.postMessage({ type: 'resize', height: height + 16 }, '*');
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // HANDLER CETAK 1 HALAMAN (MENDUKUNG GOOGLE SITES SANDBOXED IFRAME)
+    // =========================================================================
+    function buildStandalonePrintHtml() {
+      const cloneDoc = document.documentElement.cloneNode(true);
+      const cloneBody = cloneDoc.querySelector('body');
+      if (cloneBody) {
+        cloneBody.classList.remove('embedded-frame');
+        cloneBody.classList.add('standalone-desktop');
+      }
+
+      // Ganti semua elemen <canvas> dengan gambar PNG beresolusi tinggi agar grafik langsung tampil sempurna saat dicetak
+      const origCanvases = Array.from(document.querySelectorAll('canvas'));
+      const cloneCanvases = Array.from(cloneDoc.querySelectorAll('canvas'));
+      origCanvases.forEach((origCanvas, idx) => {
+        const targetCanvas = cloneCanvases[idx];
+        if (!targetCanvas) return;
+        try {
+          const dataUrl = origCanvas.toDataURL('image/png');
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          img.alt = origCanvas.id || 'Grafik';
+          img.style.width = origCanvas.style.width || '100%';
+          img.style.height = origCanvas.style.height || '100%';
+          img.style.objectFit = 'contain';
+          img.style.display = 'block';
+          targetCanvas.parentNode.replaceChild(img, targetCanvas);
+        } catch (err) {}
+      });
+
+      // Hapus seluruh tag <script> pada halaman cetak agar tidak re-inisialisasi ulang & langsung panggil window.print()
+      cloneDoc.querySelectorAll('script').forEach(s => s.remove());
+      const autoPrintScript = document.createElement('script');
+      autoPrintScript.textContent = `
+        window.addEventListener('load', function() {
+          setTimeout(function() {
+            window.focus();
+            window.print();
+          }, 350);
+        });
+      `;
+      cloneDoc.querySelector('body').appendChild(autoPrintScript);
+
+      return '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+    }
+
+    function closePrintFallbackModal() {
+      const modal = document.getElementById('printFallbackModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function handleDashboardPrint() {
+      // Jika dibuka langsung (bukan di dalam iframe Google Sites), jalankan window.print() standar
+      if (!isEmbeddedInIframe()) {
+        window.print();
+        return;
+      }
+
+      // Di Google Sites, iframe memiliki sandbox tanpa izin 'allow-modals', sehingga window.print() diblokir.
+      // Solusi: buat halaman cetak mandiri (Blob URL) dengan snapshot grafik saat ini dan buka di tab baru.
+      try {
+        const printableHtml = buildStandalonePrintHtml();
+        const blob = new Blob([printableHtml], { type: 'text/html;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+
+        const printWin = window.open(blobUrl, '_blank');
+        if (!printWin || printWin.closed || typeof printWin.closed === 'undefined') {
+          // Jika pop-up otomatis diblokir browser, tampilkan modal dengan tautan klik langsung
+          const linkEl = document.getElementById('directPrintBlobLink');
+          if (linkEl) linkEl.href = blobUrl;
+          const modal = document.getElementById('printFallbackModal');
+          if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          }
+        }
+      } catch (e) {
+        window.print();
+      }
+    }
+
+    function loadScriptFallback(url) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = url;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureChartLibrariesLoaded() {
+      if (typeof window.Chart === 'undefined') {
+        try {
+          await loadScriptFallback('https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js');
+        } catch (e) {
+          await loadScriptFallback('https://unpkg.com/chart.js@4.4.1/dist/chart.umd.min.js');
+        }
+      }
+      if (typeof window.ChartDataLabels === 'undefined') {
+        try {
+          await loadScriptFallback('https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js');
+        } catch (e) {
+          await loadScriptFallback('https://unpkg.com/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js');
+        }
+      }
+      if (typeof window.Chart !== 'undefined' && typeof window.ChartDataLabels !== 'undefined') {
+        try {
+          Chart.register(ChartDataLabels);
+        } catch (err) {}
+      }
+      if (typeof window.Chart !== 'undefined') {
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748B';
+      }
+    }
+
+    function formatID(num, decimals = 0) {
+      if (num === null || num === undefined) return '-';
+      return Number(num).toLocaleString('id-ID', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    // Dataset Realisasi Harian 1–31 Des 2026 (Posisi 22 Des 2026)
+    const daysLabels = Array.from({ length: 31 }, (_, i) => String(i + 1));
+    const konsolidasiDpk = [
+      636458, 625393, 610431, 0, 601078, 602588, 578355, 573822, 569449, 563368,
+      0, 557595, 556806, 555782, 544706, 542676, 535684, 0, 0, 529653,
+      518539, 503176, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const konsolidasiDpkSegments = {
+      giro: {
+        label: 'GIRO',
+        data: [
+          225604, 212380, 193844, 0, 185100, 186313, 164351, 159503, 152769, 144979,
+          0, 141150, 139225, 139100, 126029, 124436, 118007, 0, 0, 153800,
+          144187, 127956, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 227483,
+        min: 112000,
+        max: 240000,
+        color: '#EF4444',
+        fill: 'rgba(239, 68, 68, 0.12)'
+      },
+      tabungan: {
+        label: 'TABUNGAN',
+        data: [
+          263764, 265923, 269267, 0, 268975, 269267, 266877, 267668, 269819, 271529,
+          0, 269611, 270747, 269977, 272022, 271286, 270721, 0, 0, 268767,
+          267266, 268018, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 281443,
+        min: 255000,
+        max: 290000,
+        color: '#EF4444',
+        fill: 'rgba(239, 68, 68, 0.12)'
+      },
+      deposito: {
+        label: 'DEPOSITO',
+        data: [
+          147090, 147090, 147320, 0, 147008, 147008, 147127, 146651, 146861, 146860,
+          0, 146834, 146834, 146705, 146655, 146954, 146956, 0, 0, 107086,
+          107086, 107202, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 90708,
+        min: 80000,
+        max: 162000,
+        color: '#EF4444',
+        fill: 'rgba(239, 68, 68, 0.12)'
+      }
+    };
+    const konsolidasiKredit = [
+      615440, 615536, 617199, 0, 617031, 616919, 617182, 618162, 618608, 620222,
+      0, 620468, 620311, 620305, 620742, 621056, 620812, 0, 0, 621587,
+      623295, 624955, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const konsolidasiKreditSegments = {
+      ritel: {
+        label: 'RITEL',
+        data: [
+          117640, 117710, 118206, 0, 118240, 118284, 118488, 119015, 118887, 119382,
+          0, 119310, 119177, 119177, 119318, 119049, 118743, 0, 0, 119320,
+          120747, 121710, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 128438,
+        min: 112000,
+        max: 135000,
+        color: '#F59E0B',
+        fill: 'rgba(245, 158, 11, 0.14)'
+      },
+      mikro: {
+        label: 'MIKRO',
+        data: [
+          124900, 125020, 125562, 0, 125300, 125103, 125131, 125206, 125482, 126449,
+          0, 126380, 126257, 126223, 126386, 126920, 126657, 0, 0, 126710,
+          126880, 127106, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 144551,
+        min: 119000,
+        max: 150000,
+        color: '#F59E0B',
+        fill: 'rgba(245, 158, 11, 0.14)'
+      },
+      konsumer: {
+        label: 'KONSUMER',
+        data: [
+          372900, 372806, 373431, 0, 373491, 373532, 373563, 374121, 374239, 374391,
+          0, 374778, 374877, 374905, 375038, 375087, 375412, 0, 0, 375557,
+          375668, 376139, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 412542,
+        min: 365000,
+        max: 425000,
+        color: '#F59E0B',
+        fill: 'rgba(245, 158, 11, 0.14)'
+      }
+    };
+    const konsolidasiLaba = [
+      32693, 32803, 32927, 0, 33218, 33349, 33286, 33394, 33530, 34012,
+      0, 34279, 34430, 34733, 34803, 34977, 35132, 0, 0, 35560,
+      35640, 35780, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const konsolidasiNpl = [
+      3.19, 3.19, 3.19, 0, 3.17, 3.24, 3.23, 3.23, 3.23, 3.21,
+      0, 3.25, 3.26, 3.27, 3.27, 3.27, 3.31, 0, 0, 3.36,
+      3.29, 3.24, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+
+    // Data Realisasi Harian Cabang Caruban (Induk) 1–31 Des 2026 (Posisi 22 Des 2026)
+    const carubanDpk = [
+      592080, 581430, 566124, 0, 557670, 558852, 534662, 528387, 524314, 517477,
+      0, 512587, 511945, 511365, 501048, 498784, 491921, 0, 0, 487426,
+      476988, 460950, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const carubanKredit = [
+      486146, 486608, 487868, 0, 488177, 488107, 488179, 488353, 488425, 489308,
+      0, 489445, 489321, 489383, 489522, 489475, 488994, 0, 0, 488860,
+      490247, 490844, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const carubanLaba = [
+      26913, 27002, 27096, 0, 27273, 27369, 27369, 27373, 27473, 27556,
+      0, 27774, 27889, 27840, 27936, 28055, 28176, 0, 0, 28495,
+      28544, 28651, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const carubanNpl = [
+      2.96, 2.96, 2.96, 0, 2.96, 3.05, 3.05, 3.04, 3.04, 3.04,
+      0, 3.09, 3.10, 3.12, 3.12, 3.12, 3.15, 0, 0, 3.23,
+      3.16, 3.10, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+
+    const carubanDpkSegments = {
+      giro: {
+        label: 'GIRO',
+        data: [
+          213500, 201200, 184568, 0, 176500, 177608, 153299, 148593, 142469, 134465,
+          0, 130680, 129191, 129587, 117360, 115849, 109797, 0, 0, 146500,
+          137492, 120910, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 227483,
+        min: 105000,
+        max: 240000,
+        color: '#EF4444',
+        fill: 'rgba(239, 68, 68, 0.12)'
+      },
+      tabungan: {
+        label: 'TABUNGAN',
+        data: [
+          241080, 242730, 243823, 0, 243749, 243823, 241964, 242730, 244572, 245739,
+          0, 244632, 245479, 244623, 246582, 245530, 244718, 0, 0, 243189,
+          241759, 242138, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 281443,
+        min: 230000,
+        max: 290000,
+        color: '#EF4444',
+        fill: 'rgba(239, 68, 68, 0.12)'
+      },
+      deposito: {
+        label: 'DEPOSITO',
+        data: [
+          137500, 137500, 137733, 0, 137421, 137421, 137540, 137064, 137273, 137273,
+          0, 137275, 137275, 137155, 137106, 137405, 137406, 0, 0, 97737,
+          97737, 97902, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 90708,
+        min: 80000,
+        max: 150000,
+        color: '#EF4444',
+        fill: 'rgba(239, 68, 68, 0.12)'
+      }
+    };
+
+    const carubanKreditSegments = {
+      ritel: {
+        label: 'RITEL',
+        data: [
+          89600, 89750, 90129, 0, 90220, 90281, 90385, 90384, 90256, 90656,
+          0, 90580, 90481, 90546, 90651, 90392, 89910, 0, 0, 89800,
+          91081, 91045, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 99454,
+        min: 84000,
+        max: 105000,
+        color: '#F59E0B',
+        fill: 'rgba(245, 158, 11, 0.14)'
+      },
+      mikro: {
+        label: 'MIKRO',
+        data: [
+          84200, 84350, 84681, 0, 84620, 84573, 84552, 84523, 84660, 84986,
+          0, 84850, 84742, 84770, 84716, 84880, 84701, 0, 0, 84600,
+          84588, 84774, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 92794,
+        min: 80000,
+        max: 98000,
+        color: '#F59E0B',
+        fill: 'rgba(245, 158, 11, 0.14)'
+      },
+      konsumer: {
+        label: 'KONSUMER',
+        data: [
+          312346, 312508, 313058, 0, 313337, 313253, 313242, 313446, 313509, 313666,
+          0, 314015, 314098, 314067, 314155, 314203, 314383, 0, 0, 314460,
+          314578, 315025, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 346559,
+        min: 305000,
+        max: 355000,
+        color: '#F59E0B',
+        fill: 'rgba(245, 158, 11, 0.14)'
+      }
+    };
+
+    // Data Realisasi Harian Capem Saradan 1–31 Des 2026 (Posisi 22 Des 2026)
+    const saradanDpk = [
+      44380, 43962, 44306, 0, 43407, 43281, 43205, 45435, 44824, 45890,
+      0, 45009, 44863, 44416, 43659, 43892, 43762, 0, 0, 42226,
+      41551, 42226, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const saradanKredit = [
+      129295, 128927, 129330, 0, 128854, 128812, 129002, 129989, 130183, 130913,
+      0, 131023, 130990, 130956, 131218, 131529, 131816, 0, 0, 132726,
+      133048, 134112, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const saradanLaba = [
+      5780, 5801, 5831, 0, 5945, 5981, 5991, 6022, 6057, 6456,
+      0, 6505, 6541, 6893, 6867, 6921, 6956, 0, 0, 7065,
+      7097, 7129, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+    const saradanNpl = [
+      4.05, 4.06, 4.05, 0, 3.95, 3.95, 3.95, 3.92, 3.91, 3.85,
+      0, 3.84, 3.84, 3.84, 3.84, 3.83, 3.88, 0, 0, 3.83,
+      3.78, 3.75, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    ];
+
+    const saradanDpkSegments = {
+      giro: {
+        label: 'GIRO',
+        data: [
+          9450, 9120, 9276, 0, 8820, 8705, 8705, 10910, 10299, 10514,
+          0, 10180, 10034, 9513, 8669, 8587, 8209, 0, 0, 7300,
+          6694, 7046, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 6726,
+        min: 6000,
+        max: 12000,
+        color: '#EF4444',
+        fill: 'rgba(239, 68, 68, 0.12)'
+      },
+      tabungan: {
+        label: 'TABUNGAN',
+        data: [
+          25343, 25255, 25443, 0, 25000, 24989, 24913, 24938, 24938, 25789,
+          0, 25269, 25269, 25353, 25440, 25755, 26003, 0, 0, 25576,
+          25507, 25880, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 29699,
+        min: 23000,
+        max: 31000,
+        color: '#EF4444',
+        fill: 'rgba(239, 68, 68, 0.12)'
+      },
+      deposito: {
+        label: 'DEPOSITO',
+        data: [
+          9587, 9587, 9587, 0, 9587, 9587, 9587, 9587, 9587, 9587,
+          0, 9560, 9560, 9550, 9550, 9550, 9550, 0, 0, 9350,
+          9350, 9300, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 10370,
+        min: 9000,
+        max: 11000,
+        color: '#EF4444',
+        fill: 'rgba(239, 68, 68, 0.12)'
+      }
+    };
+
+    const saradanKreditSegments = {
+      ritel: {
+        label: 'RITEL',
+        data: [
+          28050, 27950, 28076, 0, 28010, 28003, 28103, 28631, 28631, 28726,
+          0, 28710, 28696, 28666, 28666, 28657, 28833, 0, 0, 29520,
+          29666, 30665, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 28985,
+        min: 27400,
+        max: 31500,
+        color: '#F59E0B',
+        fill: 'rgba(245, 158, 11, 0.14)'
+      },
+      mikro: {
+        label: 'MIKRO',
+        data: [
+          40890, 40700, 40881, 0, 40580, 40530, 40579, 40683, 40822, 41462,
+          0, 41530, 41515, 41453, 41669, 42039, 41955, 0, 0, 42110,
+          42292, 42332, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 51757,
+        min: 39000,
+        max: 53500,
+        color: '#F59E0B',
+        fill: 'rgba(245, 158, 11, 0.14)'
+      },
+      konsumer: {
+        label: 'KONSUMER',
+        data: [
+          60355, 60277, 60373, 0, 60264, 60279, 60320, 60675, 60730, 60725,
+          0, 60783, 60779, 60837, 60883, 60833, 61028, 0, 0, 61096,
+          61090, 61115, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        ],
+        target: 65983,
+        min: 59500,
+        max: 67500,
+        color: '#F59E0B',
+        fill: 'rgba(245, 158, 11, 0.14)'
+      }
+    };
+
+    const unitDashboardStore = {
+      konsolidasi: {
+        headerTitle: 'BANK JATIM • KONSOLIDASI CABANG CARUBAN',
+        dpkCardTitle: 'DPK KONSOLIDASI & NOA DPK',
+        kreditCardTitle: 'KREDIT KONSOLIDASI & NOA KREDIT',
+        chartTitles: {
+          dpk: 'GRAFIK DPK KONSOLIDASI',
+          kredit: 'GRAFIK KREDIT KONSOLIDASI',
+          laba: 'GRAFIK LABA KONSOLIDASI',
+          npl: 'GRAFIK NPL KONSOLIDASI'
+        },
+        kpi: {
+          dpkVal: '503.176', dpkPct: 'Capaian: 83,91%', dpkAchieved: false,
+          kreditVal: '624.955', kreditPct: 'Capaian: 91,16%', kreditAchieved: false,
+          labaVal: '35.780', labaPct: 'Capaian: 101,14%', labaAchieved: true,
+          assetVal: '643.548',
+          nplVal: '3,24%', nplNoa: '109', nplOs: '20.250', nplHealthy: true,
+          ldrVal: '124,08%'
+        },
+        dpkTable: {
+          totalNoa: '73.998',
+          rows: [
+            { key: 'giro', name: 'GIRO', noa: '1.403', perolehan: '127.956', target: '227.483', pct: '56,25%', ok: false },
+            { key: 'tabungan', name: 'TABUNGAN', noa: '72.134', perolehan: '268.018', target: '281.443', pct: '95,23%', ok: false },
+            { key: 'deposito', name: 'DEPOSITO', noa: '561', perolehan: '107.202', target: '90.708', pct: '118,18%', ok: true }
+          ],
+          total: { noa: '73.998', perolehan: '503.176', target: '599.634', pct: '83,91%', ok: false },
+          donut: { values: [72134, 1403, 561], pcts: ['97,35%', '1,89%', '0,76%'] }
+        },
+        kreditTable: {
+          totalNoa: '4.140',
+          rows: [
+            { key: 'ritel', name: 'RITEL', noa: '189', perolehan: '121.710', target: '128.438', pct: '94,76%', ok: false },
+            { key: 'mikro', name: 'MIKRO', noa: '1.126', perolehan: '127.106', target: '144.551', pct: '87,93%', ok: false },
+            { key: 'konsumer', name: 'KONSUMER', noa: '2.825', perolehan: '376.139', target: '412.542', pct: '91,16%', ok: false }
+          ],
+          total: { noa: '4.140', perolehan: '624.955', target: '685.531', pct: '91,16%', ok: false },
+          donut: { values: [2825, 1126, 189], pcts: ['68,24%', '27,20%', '4,57%'] }
+        },
+        trends: {
+          dpk: konsolidasiDpk,
+          kredit: konsolidasiKredit,
+          laba: konsolidasiLaba,
+          npl: konsolidasiNpl,
+          targetDpk: 599634,
+          targetKredit: 685531,
+          targetLaba: 35378,
+          targetNpl: 1.61,
+          minDpk: 495000,
+          maxDpk: 650000,
+          minKredit: 600000,
+          maxKredit: 700000,
+          minLaba: 31000,
+          maxLaba: 37500,
+          minNpl: 1.00,
+          maxNpl: 3.80
+        },
+        modalPrefix: 'KONSOLIDASI CABANG CARUBAN',
+        modalFactor: 1
+      },
+      caruban: {
+        headerTitle: 'BANK JATIM • CABANG CARUBAN (INDUK)',
+        dpkCardTitle: 'DPK CABANG INDUK & NOA DPK',
+        kreditCardTitle: 'KREDIT CABANG INDUK & NOA KREDIT',
+        chartTitles: {
+          dpk: 'GRAFIK DPK CABANG INDUK',
+          kredit: 'GRAFIK KREDIT CABANG INDUK',
+          laba: 'GRAFIK LABA CABANG INDUK',
+          npl: 'GRAFIK NPL CABANG INDUK'
+        },
+        kpi: {
+          dpkVal: '460.950', dpkPct: 'Capaian: 83,38%', dpkAchieved: false,
+          kreditVal: '490.844', kreditPct: 'Capaian: 91,10%', kreditAchieved: false,
+          labaVal: '28.651', labaPct: 'Capaian: 90,97%', labaAchieved: false,
+          assetVal: '543.890',
+          nplVal: '3,10%', nplNoa: '95', nplOs: '15.227', nplHealthy: true,
+          ldrVal: '106,32%'
+        },
+        dpkTable: {
+          totalNoa: '62.480',
+          rows: [
+            { key: 'giro', name: 'GIRO', noa: '304', perolehan: '120.910', target: '227.483', pct: '54,77%', ok: false },
+            { key: 'tabungan', name: 'TABUNGAN', noa: '61.717', perolehan: '242.138', target: '281.443', pct: '96,18%', ok: false },
+            { key: 'deposito', name: 'DEPOSITO', noa: '459', perolehan: '97.902', target: '90.708', pct: '121,86%', ok: true }
+          ],
+          total: { noa: '62.480', perolehan: '460.950', target: '599.634', pct: '83,38%', ok: false },
+          donut: { values: [61717, 304, 459], pcts: ['98,78%', '0,49%', '0,73%'] }
+        },
+        kreditTable: {
+          totalNoa: '3.614',
+          rows: [
+            { key: 'ritel', name: 'RITEL', noa: '140', perolehan: '91.045', target: '99.454', pct: '91,54%', ok: false },
+            { key: 'mikro', name: 'MIKRO', noa: '699', perolehan: '84.774', target: '92.794', pct: '91,36%', ok: false },
+            { key: 'konsumer', name: 'KONSUMER', noa: '2.775', perolehan: '315.025', target: '346.559', pct: '90,90%', ok: false }
+          ],
+          total: { noa: '3.614', perolehan: '490.844', target: '538.807', pct: '91,10%', ok: false },
+          donut: { values: [2775, 699, 140], pcts: ['76,78%', '19,34%', '3,87%'] }
+        },
+        trends: {
+          dpk: carubanDpk,
+          kredit: carubanKredit,
+          laba: carubanLaba,
+          npl: carubanNpl,
+          targetDpk: 552838,
+          targetKredit: 679248,
+          targetLaba: 31494,
+          targetNpl: 1.38,
+          minDpk: 455000,
+          maxDpk: 605000,
+          minKredit: 470000,
+          maxKredit: 695000,
+          minLaba: 25500,
+          maxLaba: 33500,
+          minNpl: 1.00,
+          maxNpl: 3.55
+        },
+        modalPrefix: 'CABANG CARUBAN (INDUK)',
+        modalFactor: 0.79
+      },
+      saradan: {
+        headerTitle: 'BANK JATIM • CABANG CARUBAN — CAPEM SARADAN',
+        dpkCardTitle: 'DPK CAPEM SARADAN & NOA DPK',
+        kreditCardTitle: 'KREDIT CAPEM SARADAN & NOA KREDIT',
+        chartTitles: {
+          dpk: 'GRAFIK DPK CAPEM SARADAN',
+          kredit: 'GRAFIK KREDIT CAPEM SARADAN',
+          laba: 'GRAFIK LABA CAPEM SARADAN',
+          npl: 'GRAFIK NPL CAPEM SARADAN'
+        },
+        kpi: {
+          dpkVal: '42.226', dpkPct: 'Capaian: 90,24%', dpkAchieved: false,
+          kreditVal: '134.112', kreditPct: 'Capaian: 91,40%', kreditAchieved: false,
+          labaVal: '7.129', labaPct: 'Capaian: 183,55%', labaAchieved: true,
+          assetVal: '134.356',
+          nplVal: '3,75%', nplNoa: '14', nplOs: '5.022', nplHealthy: true,
+          ldrVal: '317,98%'
+        },
+        dpkTable: {
+          totalNoa: '10.823',
+          rows: [
+            { key: 'giro', name: 'GIRO', noa: '304', perolehan: '7.046', target: '6.726', pct: '104,76%', ok: true },
+            { key: 'tabungan', name: 'TABUNGAN', noa: '10.417', perolehan: '25.880', target: '29.699', pct: '87,14%', ok: false },
+            { key: 'deposito', name: 'DEPOSITO', noa: '102', perolehan: '9.300', target: '10.370', pct: '89,68%', ok: false }
+          ],
+          total: { noa: '10.823', perolehan: '42.226', target: '46.795', pct: '90,24%', ok: false },
+          donut: { values: [10417, 304, 102], pcts: ['96,25%', '2,81%', '0,94%'] }
+        },
+        kreditTable: {
+          totalNoa: '1.061',
+          rows: [
+            { key: 'ritel', name: 'RITEL', noa: '49', perolehan: '30.665', target: '28.985', pct: '105,80%', ok: true },
+            { key: 'mikro', name: 'MIKRO', noa: '427', perolehan: '42.332', target: '51.757', pct: '81,79%', ok: false },
+            { key: 'konsumer', name: 'KONSUMER', noa: '585', perolehan: '61.115', target: '65.983', pct: '92,62%', ok: false }
+          ],
+          total: { noa: '1.061', perolehan: '134.112', target: '146.725', pct: '91,40%', ok: false },
+          donut: { values: [585, 427, 49], pcts: ['55,14%', '40,25%', '4,62%'] }
+        },
+        trends: {
+          dpk: saradanDpk,
+          kredit: saradanKredit,
+          laba: saradanLaba,
+          npl: saradanNpl,
+          targetDpk: 46795,
+          targetKredit: 146725,
+          targetLaba: 3884,
+          targetNpl: 2.39,
+          minDpk: 40500,
+          maxDpk: 48500,
+          minKredit: 125000,
+          maxKredit: 150000,
+          minLaba: 3500,
+          maxLaba: 7400,
+          minNpl: 2.00,
+          maxNpl: 4.60
+        },
+        modalPrefix: 'CAPEM SARADAN',
+        modalFactor: 0.22
+      }
+    };
+
+    let currentUnitKey = 'konsolidasi';
+    let currentTrendMode = 'active';
+    let currentDpkSegment = 'total';
+    let currentKreditSegment = 'total';
+    let dpkChartInstance = null;
+    let kreditChartInstance = null;
+    let labaChartInstance = null;
+    let nplChartInstance = null;
+    let circleChartType = 'doughnut';
+    let circleChartInstances = [];
+
+    function getActiveDpkSeries() {
+      const unit = unitDashboardStore[currentUnitKey];
+      const t = unit.trends;
+      if (currentDpkSegment === 'total') {
+        return {
+          titleSuffix: '',
+          legendLabel: 'REALISASI DPK',
+          data: t.dpk,
+          target: t.targetDpk,
+          min: t.minDpk,
+          max: t.maxDpk,
+          color: '#EF4444',
+          fill: 'rgba(239, 68, 68, 0.12)'
+        };
+      }
+      if (currentUnitKey === 'caruban' && carubanDpkSegments[currentDpkSegment]) {
+        const segCaruban = carubanDpkSegments[currentDpkSegment];
+        return {
+          titleSuffix: ` (${segCaruban.label})`,
+          legendLabel: `REALISASI ${segCaruban.label}`,
+          data: segCaruban.data,
+          target: segCaruban.target,
+          min: segCaruban.min,
+          max: segCaruban.max,
+          color: segCaruban.color,
+          fill: segCaruban.fill
+        };
+      }
+      if (currentUnitKey === 'saradan' && saradanDpkSegments[currentDpkSegment]) {
+        const segSaradan = saradanDpkSegments[currentDpkSegment];
+        return {
+          titleSuffix: ` (${segSaradan.label})`,
+          legendLabel: `REALISASI ${segSaradan.label}`,
+          data: segSaradan.data,
+          target: segSaradan.target,
+          min: segSaradan.min,
+          max: segSaradan.max,
+          color: segSaradan.color,
+          fill: segSaradan.fill
+        };
+      }
+      const segBase = konsolidasiDpkSegments[currentDpkSegment];
+      const factor = currentUnitKey === 'konsolidasi' ? 1 : (unit.modalFactor || 1);
+      return {
+        titleSuffix: ` (${segBase.label})`,
+        legendLabel: `REALISASI ${segBase.label}`,
+        data: segBase.data.map(v => (v > 0 ? Math.round(v * factor) : 0)),
+        target: Math.round(segBase.target * factor),
+        min: Math.round(segBase.min * factor),
+        max: Math.round(segBase.max * factor),
+        color: segBase.color,
+        fill: segBase.fill
+      };
+    }
+
+    function setDpkChartSegment(segKey) {
+      currentDpkSegment = segKey;
+      document.querySelectorAll('.dpk-seg-btn').forEach(btn => {
+        const isSelected = btn.dataset.dpkSeg === segKey;
+        btn.className = isSelected
+          ? 'dpk-seg-btn px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#B81D24] text-white shadow-2xs transition cursor-pointer'
+          : 'dpk-seg-btn px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      });
+      renderTrendCharts(currentTrendMode);
+    }
+
+    function getActiveKreditSeries() {
+      const unit = unitDashboardStore[currentUnitKey];
+      const t = unit.trends;
+      if (currentKreditSegment === 'total') {
+        return {
+          titleSuffix: '',
+          legendLabel: 'REALISASI KREDIT',
+          data: t.kredit,
+          target: t.targetKredit,
+          min: t.minKredit,
+          max: t.maxKredit,
+          color: '#F59E0B',
+          fill: 'rgba(245, 158, 11, 0.14)'
+        };
+      }
+      if (currentUnitKey === 'caruban' && carubanKreditSegments[currentKreditSegment]) {
+        const segCaruban = carubanKreditSegments[currentKreditSegment];
+        return {
+          titleSuffix: ` (${segCaruban.label})`,
+          legendLabel: `REALISASI ${segCaruban.label}`,
+          data: segCaruban.data,
+          target: segCaruban.target,
+          min: segCaruban.min,
+          max: segCaruban.max,
+          color: segCaruban.color,
+          fill: segCaruban.fill
+        };
+      }
+      if (currentUnitKey === 'saradan' && saradanKreditSegments[currentKreditSegment]) {
+        const segSaradan = saradanKreditSegments[currentKreditSegment];
+        return {
+          titleSuffix: ` (${segSaradan.label})`,
+          legendLabel: `REALISASI ${segSaradan.label}`,
+          data: segSaradan.data,
+          target: segSaradan.target,
+          min: segSaradan.min,
+          max: segSaradan.max,
+          color: segSaradan.color,
+          fill: segSaradan.fill
+        };
+      }
+      const segBase = konsolidasiKreditSegments[currentKreditSegment];
+      const factor = currentUnitKey === 'konsolidasi' ? 1 : (unit.modalFactor || 1);
+      return {
+        titleSuffix: ` (${segBase.label})`,
+        legendLabel: `REALISASI ${segBase.label}`,
+        data: segBase.data.map(v => (v > 0 ? Math.round(v * factor) : 0)),
+        target: Math.round(segBase.target * factor),
+        min: Math.round(segBase.min * factor),
+        max: Math.round(segBase.max * factor),
+        color: segBase.color,
+        fill: segBase.fill
+      };
+    }
+
+    function setKreditChartSegment(segKey) {
+      currentKreditSegment = segKey;
+      document.querySelectorAll('.kredit-seg-btn').forEach(btn => {
+        const isSelected = btn.dataset.kreditSeg === segKey;
+        btn.className = isSelected
+          ? 'kredit-seg-btn px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-amber-500 text-white shadow-2xs transition cursor-pointer'
+          : 'kredit-seg-btn px-1.5 py-0.5 rounded text-[9px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      });
+      renderTrendCharts(currentTrendMode);
+    }
+
+    function getTrendDataset(mode) {
+      const unit = unitDashboardStore[currentUnitKey];
+      const t = unit.trends;
+      const dpkSeries = getActiveDpkSeries();
+      const kreditSeries = getActiveKreditSeries();
+      if (mode === 'active') {
+        const activeIndices = dpkSeries.data
+          .map((val, idx) => (val > 0 || kreditSeries.data[idx] > 0 || t.laba[idx] > 0 || t.npl[idx] > 0 ? idx : -1))
+          .filter(idx => idx !== -1);
+
+        return {
+          labels: activeIndices.map(i => `${daysLabels[i]}`),
+          dpk: activeIndices.map(i => dpkSeries.data[i]),
+          kredit: activeIndices.map(i => kreditSeries.data[i]),
+          laba: activeIndices.map(i => t.laba[i]),
+          npl: activeIndices.map(i => t.npl[i]),
+          targetDpk: dpkSeries.target,
+          targetKredit: kreditSeries.target,
+          targetLaba: t.targetLaba,
+          targetNpl: t.targetNpl,
+          minDpk: dpkSeries.min,
+          maxDpk: dpkSeries.max,
+          minKredit: kreditSeries.min,
+          maxKredit: kreditSeries.max,
+          minLaba: t.minLaba,
+          maxLaba: t.maxLaba,
+          minNpl: t.minNpl,
+          maxNpl: t.maxNpl,
+          dpkSeries,
+          kreditSeries
+        };
+      }
+
+      return {
+        labels: daysLabels,
+        dpk: dpkSeries.data.map(v => (v === 0 ? null : v)),
+        kredit: kreditSeries.data.map(v => (v === 0 ? null : v)),
+        laba: t.laba.map(v => (v === 0 ? null : v)),
+        npl: t.npl.map(v => (v === 0 ? null : v)),
+        targetDpk: dpkSeries.target,
+        targetKredit: kreditSeries.target,
+        targetLaba: t.targetLaba,
+        targetNpl: t.targetNpl,
+        minDpk: dpkSeries.min,
+        maxDpk: dpkSeries.max,
+        minKredit: kreditSeries.min,
+        maxKredit: kreditSeries.max,
+        minLaba: t.minLaba,
+        maxLaba: t.maxLaba,
+        minNpl: t.minNpl,
+        maxNpl: t.maxNpl,
+        dpkSeries,
+        kreditSeries
+      };
+    }
+
+    function createSingleTrendChart(canvasId, existingChart, config) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || typeof window.Chart === 'undefined') return null;
+
+      if (existingChart) {
+        try {
+          existingChart.destroy();
+        } catch (e) {}
+      }
+
+      const isMobile = window.innerWidth < 640;
+      const wrapper = canvas.parentElement;
+      const scrollContainer = wrapper ? wrapper.parentElement : null;
+
+      // Di tampilan HP, atur lebar kanvas proporsional (~10 titik terlihat per layar) sehingga bisa digeser ke kiri
+      if (wrapper && scrollContainer) {
+        if (isMobile && config.labels.length > 10) {
+          const viewportWidth = scrollContainer.clientWidth || (window.innerWidth - 44);
+          const perPointWidth = Math.max(36, Math.floor(viewportWidth / 9.5));
+          wrapper.style.width = `${config.labels.length * perPointWidth}px`;
+        } else {
+          wrapper.style.width = '100%';
+        }
+      }
+
+      const ctx = canvas.getContext('2d');
+      const targetArray = config.labels.map(() => config.targetValue);
+
+      // Cari indeks terakhir yang memiliki nilai realisasi > 0
+      let lastValidIdx = -1;
+      for (let i = config.data.length - 1; i >= 0; i--) {
+        if (config.data[i] !== null && config.data[i] !== undefined && config.data[i] > 0) {
+          lastValidIdx = i;
+          break;
+        }
+      }
+
+      const chartObj = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: config.labels,
+          datasets: [
+            {
+              label: config.realisasiLabel,
+              data: config.data,
+              borderColor: config.lineColor,
+              backgroundColor: config.fillColor,
+              borderWidth: isMobile ? 1.8 : 2,
+              pointRadius: isMobile ? 2.4 : 2.8,
+              pointHoverRadius: 4.5,
+              pointBackgroundColor: config.lineColor,
+              pointBorderColor: '#FFFFFF',
+              pointBorderWidth: 1,
+              fill: true,
+              tension: 0.25,
+              spanGaps: true,
+              datalabels: {
+                display: function(context) {
+                  const val = context.dataset.data[context.dataIndex];
+                  if (val === null || val === undefined || val === 0) return false;
+                  const idx = context.dataIndex;
+                  const total = context.dataset.data.length;
+
+                  if (isMobile) {
+                    // Semua titik hari kerja (atau titik terisi) menampilkan nominalnya karena grafik bisa digeser
+                    return true;
+                  }
+
+                  if (total > 22) {
+                    return idx === 0 || idx === lastValidIdx || idx % 3 === 0;
+                  }
+                  return true;
+                },
+                align: function(context) {
+                  const idx = context.dataIndex;
+                  if (isMobile) {
+                    // Selang-seling atas-bawah agar nominal bersebelahan tetap rapi saat digeser
+                    return idx % 2 === 0 ? 'top' : 'bottom';
+                  }
+                  return 'top';
+                },
+                anchor: function(context) {
+                  const idx = context.dataIndex;
+                  if (isMobile) {
+                    return idx % 2 === 0 ? 'end' : 'start';
+                  }
+                  return 'end';
+                },
+                offset: isMobile ? 2 : 2,
+                clamp: true,
+                color: '#1E293B',
+                backgroundColor: isMobile ? 'rgba(255, 255, 255, 0.88)' : null,
+                borderRadius: isMobile ? 3 : 0,
+                padding: isMobile ? { top: 1, bottom: 1, left: 2, right: 2 } : 0,
+                font: { size: isMobile ? 7.5 : 8.5, weight: '700' },
+                formatter: function(value) {
+                  if (value === null || value === undefined) return '';
+                  return config.isPercent ? `${formatID(value, 2)}%` : formatID(value, 0);
+                }
+              }
+            },
+            {
+              label: config.targetLabel,
+              data: targetArray,
+              borderColor: '#D97706',
+              borderWidth: 1.5,
+              borderDash: [5, 4],
+              pointRadius: 0,
+              pointHoverRadius: 0,
+              fill: false,
+              datalabels: {
+                display: false
+              }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: {
+              top: isMobile ? 18 : 14,
+              right: isMobile ? 22 : 14,
+              left: isMobile ? 10 : 4,
+              bottom: isMobile ? 8 : 0
+            }
+          },
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              align: isMobile ? 'start' : 'end',
+              labels: {
+                boxWidth: isMobile ? 10 : 12,
+                boxHeight: 2,
+                padding: isMobile ? 6 : 8,
+                font: { size: isMobile ? 8.5 : 9, weight: '600' },
+                color: '#475569'
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.92)',
+              titleFont: { size: 10.5, weight: '700' },
+              bodyFont: { size: 10.5 },
+              padding: 8,
+              callbacks: {
+                title: function(items) {
+                  return items.length ? `Tanggal ${items[0].label} Des 2026` : '';
+                },
+                label: function(ctx) {
+                  const v = ctx.parsed.y;
+                  if (v === null || v === undefined) return null;
+                  const formatted = config.isPercent ? `${formatID(v, 2)}%` : `Rp ${formatID(v, 0)} Juta`;
+                  return `${ctx.dataset.label}: ${formatted}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                font: { size: isMobile ? 8 : 9, weight: '600' },
+                color: '#64748B',
+                maxRotation: 0,
+                minRotation: 0,
+                autoSkip: false,
+                padding: isMobile ? 2 : 4
+              }
+            },
+            y: {
+              min: config.minY,
+              max: config.maxY,
+              grid: { color: '#F1F5F9' },
+              ticks: {
+                maxTicksLimit: 4,
+                font: { size: isMobile ? 8 : 8.5, weight: '500' },
+                color: '#64748B',
+                callback: function(value) {
+                  return config.isPercent ? `${formatID(value, 2)}%` : formatID(value, 0);
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Otomatis posisikan scroll di ujung kanan agar 10 tanggal terbaru langsung terlihat pertama kali
+      if (isMobile && scrollContainer) {
+        setTimeout(() => {
+          scrollContainer.scrollLeft = scrollContainer.scrollWidth;
+        }, 60);
+      }
+
+      return chartObj;
+    }
+
+    function renderTrendCharts(mode = currentTrendMode) {
+      currentTrendMode = mode;
+      const unit = unitDashboardStore[currentUnitKey];
+      const ds = getTrendDataset(mode);
+
+      // Update judul & ringkasan angka pada header masing-masing grafik
+      const titleDpkEl = document.getElementById('titleChartDpk');
+      if (titleDpkEl) titleDpkEl.textContent = `${unit.chartTitles.dpk}${ds.dpkSeries.titleSuffix}`;
+      const latestDpk = [...ds.dpk].reverse().find(v => v !== null && v > 0) || 0;
+      const curDpkEl = document.getElementById('chartDpkCurrent');
+      const tgtDpkEl = document.getElementById('chartDpkTarget');
+      if (curDpkEl) curDpkEl.textContent = formatID(latestDpk, 0);
+      if (tgtDpkEl) tgtDpkEl.textContent = formatID(ds.targetDpk, 0);
+
+      const titleKreditEl = document.getElementById('titleChartKredit');
+      if (titleKreditEl) titleKreditEl.textContent = `${unit.chartTitles.kredit}${ds.kreditSeries.titleSuffix}`;
+      const latestKredit = [...ds.kredit].reverse().find(v => v !== null && v > 0) || 0;
+      const curKreditEl = document.getElementById('chartKreditCurrent');
+      const tgtKreditEl = document.getElementById('chartKreditTarget');
+      if (curKreditEl) curKreditEl.textContent = formatID(latestKredit, 0);
+      if (tgtKreditEl) tgtKreditEl.textContent = formatID(ds.targetKredit, 0);
+
+      const titleLabaEl = document.getElementById('titleChartLaba');
+      if (titleLabaEl) titleLabaEl.textContent = unit.chartTitles.laba;
+      const latestLaba = [...ds.laba].reverse().find(v => v !== null && v > 0) || 0;
+      const curLabaEl = document.getElementById('chartLabaCurrent');
+      const tgtLabaEl = document.getElementById('chartLabaTarget');
+      if (curLabaEl) curLabaEl.textContent = formatID(latestLaba, 0);
+      if (tgtLabaEl) tgtLabaEl.textContent = formatID(ds.targetLaba, 0);
+
+      const titleNplEl = document.getElementById('titleChartNpl');
+      if (titleNplEl) titleNplEl.textContent = unit.chartTitles.npl;
+      const latestNpl = [...ds.npl].reverse().find(v => v !== null && v > 0) || 0;
+      const curNplEl = document.getElementById('chartNplCurrent');
+      const tgtNplEl = document.getElementById('chartNplTarget');
+      if (curNplEl) curNplEl.textContent = `${formatID(latestNpl, 2)}%`;
+      if (tgtNplEl) tgtNplEl.textContent = `${formatID(ds.targetNpl, 2)}%`;
+
+      dpkChartInstance = createSingleTrendChart('dpkTrendChart', dpkChartInstance, {
+        labels: ds.labels,
+        data: ds.dpk,
+        targetValue: ds.targetDpk,
+        realisasiLabel: ds.dpkSeries.legendLabel,
+        targetLabel: 'TARGET',
+        lineColor: ds.dpkSeries.color,
+        fillColor: ds.dpkSeries.fill,
+        minY: ds.minDpk,
+        maxY: ds.maxDpk,
+        isPercent: false
+      });
+
+      kreditChartInstance = createSingleTrendChart('kreditTrendChart', kreditChartInstance, {
+        labels: ds.labels,
+        data: ds.kredit,
+        targetValue: ds.targetKredit,
+        realisasiLabel: ds.kreditSeries.legendLabel,
+        targetLabel: 'TARGET',
+        lineColor: ds.kreditSeries.color,
+        fillColor: ds.kreditSeries.fill,
+        minY: ds.minKredit,
+        maxY: ds.maxKredit,
+        isPercent: false
+      });
+
+      labaChartInstance = createSingleTrendChart('labaTrendChart', labaChartInstance, {
+        labels: ds.labels,
+        data: ds.laba,
+        targetValue: ds.targetLaba,
+        realisasiLabel: 'REALISASI LABA',
+        targetLabel: 'TARGET',
+        lineColor: '#10B981',
+        fillColor: 'rgba(16, 185, 129, 0.14)',
+        minY: ds.minLaba,
+        maxY: ds.maxLaba,
+        isPercent: false
+      });
+
+      nplChartInstance = createSingleTrendChart('nplTrendChart', nplChartInstance, {
+        labels: ds.labels,
+        data: ds.npl,
+        targetValue: ds.targetNpl,
+        realisasiLabel: 'REALISASI NPL (%)',
+        targetLabel: 'TARGET NPL (%)',
+        lineColor: '#334155',
+        fillColor: 'rgba(51, 65, 85, 0.12)',
+        minY: ds.minNpl,
+        maxY: ds.maxNpl,
+        isPercent: true
+      });
+
+      setTimeout(notifyParentFrameHeight, 120);
+    }
+
+    function setTrendMode(mode) {
+      const btnActive = document.getElementById('btnActiveDays');
+      const btnAll = document.getElementById('btnAllDays');
+      if (btnActive && btnAll) {
+        if (mode === 'active') {
+          btnActive.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all bg-white text-[#B81D24] shadow-sm cursor-pointer';
+          btnAll.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all text-white/85 hover:text-white cursor-pointer';
+        } else {
+          btnAll.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all bg-white text-[#B81D24] shadow-sm cursor-pointer';
+          btnActive.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all text-white/85 hover:text-white cursor-pointer';
+        }
+      }
+      renderTrendCharts(mode);
+    }
+
+    function renderCircleCharts() {
+      if (typeof window.Chart === 'undefined') return;
+      const unit = unitDashboardStore[currentUnitKey];
+
+      circleChartInstances.forEach(c => {
+        try {
+          if (c) c.destroy();
+        } catch (e) {}
+      });
+      circleChartInstances = [];
+
+      const cutoutValue = circleChartType === 'doughnut' ? '66%' : '0%';
+      const centerDpk = document.getElementById('centerNoaDpk');
+      const centerKredit = document.getElementById('centerNoaKredit');
+      if (centerDpk) centerDpk.style.opacity = circleChartType === 'doughnut' ? '1' : '0';
+      if (centerKredit) centerKredit.style.opacity = circleChartType === 'doughnut' ? '1' : '0';
+
+      const dpkCanvas = document.getElementById('noaDpkChart');
+      if (dpkCanvas) {
+        const dpkChart = new Chart(dpkCanvas.getContext('2d'), {
+          type: circleChartType,
+          data: {
+            labels: ['Tabungan', 'Giro', 'Deposito'],
+            datasets: [{
+              data: unit.dpkTable.donut.values,
+              backgroundColor: ['#10B981', '#FBBF24', '#F43F5E'],
+              borderColor: '#FFFFFF',
+              borderWidth: 1.5,
+              hoverOffset: 4
+            }]
+          },
+          options: {
+            responsive: false,
+            cutout: cutoutValue,
+            plugins: {
+              legend: { display: false },
+              datalabels: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) {
+                    const idx = ctx.dataIndex;
+                    return `${ctx.label}: ${formatID(ctx.parsed, 0)} NOA (${unit.dpkTable.donut.pcts[idx]})`;
+                  }
+                }
+              }
+            }
+          }
+        });
+        circleChartInstances.push(dpkChart);
+      }
+
+      const kreditCanvas = document.getElementById('noaKreditChart');
+      if (kreditCanvas) {
+        const kreditChart = new Chart(kreditCanvas.getContext('2d'), {
+          type: circleChartType,
+          data: {
+            labels: ['Konsumer', 'Mikro', 'Ritel'],
+            datasets: [{
+              data: unit.kreditTable.donut.values,
+              backgroundColor: ['#10B981', '#FBBF24', '#3B82F6'],
+              borderColor: '#FFFFFF',
+              borderWidth: 1.5,
+              hoverOffset: 4
+            }]
+          },
+          options: {
+            responsive: false,
+            cutout: cutoutValue,
+            plugins: {
+              legend: { display: false },
+              datalabels: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) {
+                    const idx = ctx.dataIndex;
+                    return `${ctx.label}: ${formatID(ctx.parsed, 0)} NOA (${unit.kreditTable.donut.pcts[idx]})`;
+                  }
+                }
+              }
+            }
+          }
+        });
+        circleChartInstances.push(kreditChart);
+      }
+    }
+
+    function setCircleChartType(type) {
+      circleChartType = type;
+      const btnDonut = document.getElementById('btnDonutMode');
+      const btnPie = document.getElementById('btnPieMode');
+      if (btnDonut && btnPie) {
+        if (type === 'doughnut') {
+          btnDonut.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all bg-white text-[#B81D24] shadow-sm cursor-pointer';
+          btnPie.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all text-white/85 hover:text-white cursor-pointer';
+        } else {
+          btnPie.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all bg-white text-[#B81D24] shadow-sm cursor-pointer';
+          btnDonut.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all text-white/85 hover:text-white cursor-pointer';
+        }
+      }
+      renderCircleCharts();
+    }
+
+    function renderUnitDashboard(unitKey) {
+      const unit = unitDashboardStore[unitKey];
+      if (!unit) return;
+
+      document.getElementById('headerBranchTitle').textContent = unit.headerTitle;
+      document.getElementById('titleCardDpk').textContent = unit.dpkCardTitle;
+      document.getElementById('titleCardKredit').textContent = unit.kreditCardTitle;
+
+      // Update 6 KPI Cards
+      document.getElementById('kpiDpkVal').textContent = unit.kpi.dpkVal;
+      const dpkBadge = document.getElementById('kpiDpkPct');
+      dpkBadge.textContent = unit.kpi.dpkPct;
+      dpkBadge.className = unit.kpi.dpkAchieved
+        ? 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums'
+        : 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 tabular-nums';
+      document.getElementById('kpiDpkTargetVal').textContent = `Rp ${unit.dpkTable.total.target}`;
+
+      document.getElementById('kpiKreditVal').textContent = unit.kpi.kreditVal;
+      const kreditBadge = document.getElementById('kpiKreditPct');
+      kreditBadge.textContent = unit.kpi.kreditPct;
+      kreditBadge.className = unit.kpi.kreditAchieved
+        ? 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums'
+        : 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 tabular-nums';
+      document.getElementById('kpiKreditTargetVal').textContent = `Rp ${unit.kreditTable.total.target}`;
+
+      document.getElementById('kpiLabaVal').textContent = unit.kpi.labaVal;
+      const labaBadge = document.getElementById('kpiLabaPct');
+      labaBadge.textContent = unit.kpi.labaPct;
+      labaBadge.className = unit.kpi.labaAchieved
+        ? 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums'
+        : 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 tabular-nums';
+      document.getElementById('kpiLabaTargetVal').textContent = `Rp ${formatID(unit.trends.targetLaba, 0)}`;
+
+      document.getElementById('kpiAssetVal').textContent = unit.kpi.assetVal;
+      document.getElementById('kpiNplVal').textContent = unit.kpi.nplVal;
+      document.getElementById('kpiNplNoa').textContent = unit.kpi.nplNoa;
+      document.getElementById('kpiNplOs').textContent = unit.kpi.nplOs;
+      document.getElementById('kpiLdrVal').textContent = unit.kpi.ldrVal;
+
+      // Update Tabel DPK
+      document.getElementById('badgeTotalNoaDpk').textContent = `TOTAL NOA: ${unit.dpkTable.totalNoa}`;
+      document.getElementById('tbodyDpk').innerHTML = unit.dpkTable.rows.map(r => `
+        <tr onclick="openSegmentModal('${r.key}')" class="hover:bg-red-50/60 cursor-pointer transition-colors" title="Klik untuk melihat rincian ${r.name}">
+          <td class="px-1.5 font-semibold text-slate-800">${r.name}</td>
+          <td class="px-1 text-right text-slate-600">${r.noa}</td>
+          <td class="px-1 text-right font-semibold text-slate-800">${r.perolehan}</td>
+          <td class="px-1 text-right text-slate-500">${r.target}</td>
+          <td class="px-1.5 text-right font-bold ${r.ok ? 'text-emerald-600' : 'text-amber-600'}">${r.pct}</td>
+        </tr>
+      `).join('');
+      document.getElementById('tfootDpk').innerHTML = `
+        <tr class="bg-slate-100 border-t border-slate-300 text-[11px] font-extrabold text-slate-900 tabular-nums">
+          <td class="px-1.5">TOTAL DPK</td>
+          <td class="px-1 text-right">${unit.dpkTable.total.noa}</td>
+          <td class="px-1 text-right">${unit.dpkTable.total.perolehan}</td>
+          <td class="px-1 text-right">${unit.dpkTable.total.target}</td>
+          <td class="px-1.5 text-right ${unit.dpkTable.total.ok ? 'text-emerald-700' : 'text-amber-700'}">${unit.dpkTable.total.pct}</td>
+        </tr>
+      `;
+      document.getElementById('centerNoaDpkVal').textContent = unit.dpkTable.donut.pcts[0];
+      document.getElementById('legendDpkTabungan').textContent = unit.dpkTable.donut.pcts[0];
+      document.getElementById('legendDpkGiro').textContent = unit.dpkTable.donut.pcts[1];
+      document.getElementById('legendDpkDeposito').textContent = unit.dpkTable.donut.pcts[2];
+
+      // Update Tabel Kredit
+      document.getElementById('badgeTotalNoaKredit').textContent = `TOTAL NOA: ${unit.kreditTable.totalNoa}`;
+      document.getElementById('tbodyKredit').innerHTML = unit.kreditTable.rows.map(r => `
+        <tr onclick="openSegmentModal('${r.key}')" class="hover:bg-amber-50/70 cursor-pointer transition-colors" title="Klik untuk melihat rincian ${r.name}">
+          <td class="px-1.5 font-semibold text-slate-800">${r.name}</td>
+          <td class="px-1 text-right text-slate-600">${r.noa}</td>
+          <td class="px-1 text-right font-semibold text-slate-800">${r.perolehan}</td>
+          <td class="px-1 text-right text-slate-500">${r.target}</td>
+          <td class="px-1.5 text-right font-bold ${r.ok ? 'text-emerald-600' : 'text-amber-600'}">${r.pct}</td>
+        </tr>
+      `).join('');
+      document.getElementById('tfootKredit').innerHTML = `
+        <tr class="bg-slate-100 border-t border-slate-300 text-[11px] font-extrabold text-slate-900 tabular-nums">
+          <td class="px-1.5">TOTAL KREDIT</td>
+          <td class="px-1 text-right">${unit.kreditTable.total.noa}</td>
+          <td class="px-1 text-right">${unit.kreditTable.total.perolehan}</td>
+          <td class="px-1 text-right">${unit.kreditTable.total.target}</td>
+          <td class="px-1.5 text-right ${unit.kreditTable.total.ok ? 'text-emerald-700' : 'text-amber-700'}">${unit.kreditTable.total.pct}</td>
+        </tr>
+      `;
+      document.getElementById('centerNoaKreditVal').textContent = unit.kreditTable.donut.pcts[0];
+      document.getElementById('legendKreditKonsumer').textContent = unit.kreditTable.donut.pcts[0];
+      document.getElementById('legendKreditMikro').textContent = unit.kreditTable.donut.pcts[1];
+      document.getElementById('legendKreditRitel').textContent = unit.kreditTable.donut.pcts[2];
+
+      renderCircleCharts();
+      renderTrendCharts(currentTrendMode);
+    }
+
+    function setUnitFilter(unitKey) {
+      currentUnitKey = unitKey;
+      renderUnitDashboard(unitKey);
+    }
+
+    // =========================================================================
+    // MODAL RINCIAN SEGMEN DPK & KREDIT (DATA REAL 22 DES 2026 PER UNIT)
+    // =========================================================================
+    const exactUnitSegmentDetails = {
+      konsolidasi: {
+        giro: {
+          category: 'DPK',
+          title: 'Rincian Segmen Giro',
+          heading: 'Komposisi Rekening Giro Konsolidasi',
+          items: [
+            { name: 'PEMDA', noa: 1, nom: 81922 },
+            { name: 'NON PEMDA', noa: 1402, nom: 46034 }
+          ]
+        },
+        tabungan: {
+          category: 'DPK',
+          title: 'Rincian Segmen Tabungan',
+          heading: 'Komposisi Produk Tabungan Konsolidasi',
+          items: [
+            { name: 'SIKLUS', noa: 12521, nom: 92767 },
+            { name: 'SIMPEDA', noa: 12244, nom: 124150 },
+            { name: 'SIMPANAN PELAJAR', noa: 17688, nom: 1829 },
+            { name: 'TABUNGANKU', noa: 29652, nom: 49261 },
+            { name: 'TABUNGAN HAJI', noa: 29, nom: 12 }
+          ]
+        },
+        deposito: {
+          category: 'DPK',
+          title: 'Rincian Segmen Deposito',
+          heading: 'Komposisi Deposito Konsolidasi',
+          items: [
+            { name: 'NON PEMDA', noa: 559, nom: 77202 },
+            { name: 'PEMDA', noa: 2, nom: 30000 }
+          ]
+        },
+        ritel: {
+          category: 'KREDIT',
+          title: 'Rincian Segmen Kredit Ritel',
+          heading: 'Komposisi Portofolio Kredit Ritel Konsolidasi',
+          items: [
+            { name: 'JATIM RITEL REKENING KORAN', noa: 37, nom: 48723 },
+            { name: 'BANKIT KKOP', noa: 1, nom: 1762 },
+            { name: 'BANKIT KKPA', noa: 23, nom: 498 },
+            { name: 'JATIM RITEL ANGSURAN', noa: 100, nom: 55542 },
+            { name: 'JATIM RITEL-INVESTASI', noa: 1, nom: 1400 },
+            { name: 'KEPRES', noa: 8, nom: 1815 },
+            { name: 'KREDIT RESTRUKTURISASI', noa: 13, nom: 9196 },
+            { name: 'PRK', noa: 2, nom: 2219 },
+            { name: 'STANDBY LOAN', noa: 4, nom: 555 }
+          ]
+        },
+        mikro: {
+          category: 'KREDIT',
+          title: 'Rincian Segmen Kredit Mikro',
+          heading: 'Komposisi Portofolio Kredit Mikro Konsolidasi',
+          items: [
+            { name: 'DAGULIR EXECUTING', noa: 3, nom: 358 },
+            { name: 'KREDIT PROGRAM PERUMAHAN', noa: 1, nom: 449 },
+            { name: 'KREDIT JATIM MIKRO', noa: 643, nom: 69019 },
+            { name: 'KREDIT RESTRUKTURISASI UMUM', noa: 34, nom: 6078 },
+            { name: 'KUR', noa: 445, nom: 51202 }
+          ]
+        },
+        konsumer: {
+          category: 'KREDIT',
+          title: 'Rincian Segmen Kredit Konsumer',
+          heading: 'Komposisi Portofolio Kredit Konsumer Konsolidasi',
+          items: [
+            { name: 'KPR', noa: 71, nom: 21421 },
+            { name: 'KRD PEGAWAI', noa: 32, nom: 6220 },
+            { name: 'KKB', noa: 54, nom: 4844 },
+            { name: 'MULTIGUNA', noa: 2662, nom: 341696 },
+            { name: 'RESTRUKTURASI', noa: 1, nom: 198 },
+            { name: 'KREDIT DEPOSITO', noa: 5, nom: 1761 }
+          ]
+        }
+      },
+      caruban: {
+        giro: {
+          category: 'DPK',
+          title: 'Rincian Segmen Giro',
+          heading: 'Komposisi Rekening Giro Cabang Caruban',
+          items: [
+            { name: 'PEMDA', noa: 1, nom: 81922 },
+            { name: 'NON PEMDA', noa: 1098, nom: 38988 }
+          ]
+        },
+        tabungan: {
+          category: 'DPK',
+          title: 'Rincian Segmen Tabungan',
+          heading: 'Komposisi Produk Tabungan Cabang Caruban',
+          items: [
+            { name: 'SIKLUS', noa: 9157, nom: 81992 },
+            { name: 'SIMPEDA', noa: 11489, nom: 116282 },
+            { name: 'SIMPANAN PELAJAR', noa: 15593, nom: 1488 },
+            { name: 'TABUNGANKU', noa: 25451, nom: 42365 },
+            { name: 'TABUNGAN HAJI', noa: 27, nom: 12 }
+          ]
+        },
+        deposito: {
+          category: 'DPK',
+          title: 'Rincian Segmen Deposito',
+          heading: 'Komposisi Deposito Cabang Caruban',
+          items: [
+            { name: 'NON PEMDA', noa: 457, nom: 67902 },
+            { name: 'PEMDA', noa: 2, nom: 30000 }
+          ]
+        },
+        ritel: {
+          category: 'KREDIT',
+          title: 'Rincian Segmen Kredit Ritel',
+          heading: 'Komposisi Portofolio Kredit Ritel Cabang Caruban',
+          items: [
+            { name: 'JATIM RITEL REKENING KORAN', noa: 28, nom: 43564 },
+            { name: 'BANKIT KKPA', noa: 23, nom: 498 },
+            { name: 'JATIM RITEL ANGSURAN', noa: 65, nom: 36264 },
+            { name: 'JATIM RITEL-INVESTASI', noa: 1, nom: 1400 },
+            { name: 'KEPRES', noa: 8, nom: 1815 },
+            { name: 'KREDIT RESTRUKTURISASI', noa: 11, nom: 6948 },
+            { name: 'STANDBY LOAN', noa: 4, nom: 555 }
+          ]
+        },
+        mikro: {
+          category: 'KREDIT',
+          title: 'Rincian Segmen Kredit Mikro',
+          heading: 'Komposisi Portofolio Kredit Mikro Cabang Caruban',
+          items: [
+            { name: 'DAGULIR EXECUTING', noa: 3, nom: 358 },
+            { name: 'KREDIT PROGRAM PERUMAHAN', noa: 1, nom: 449 },
+            { name: 'KREDIT JATIM MIKRO', noa: 364, nom: 39893 },
+            { name: 'KREDIT RESTRUKTURISASI UMUM', noa: 10, nom: 1752 },
+            { name: 'KUR', noa: 321, nom: 42321 }
+          ]
+        },
+        konsumer: {
+          category: 'KREDIT',
+          title: 'Rincian Segmen Kredit Konsumer',
+          heading: 'Komposisi Portofolio Kredit Konsumer Cabang Caruban',
+          items: [
+            { name: 'KPR', noa: 60, nom: 19415 },
+            { name: 'KRD PEGAWAI', noa: 23, nom: 4170 },
+            { name: 'KKB', noa: 40, nom: 2718 },
+            { name: 'MULTIGUNA', noa: 2648, nom: 287376 },
+            { name: 'RESTRUKTURASI', noa: 1, nom: 198 },
+            { name: 'KREDIT DEPOSITO', noa: 3, nom: 1148 }
+          ]
+        }
+      },
+      saradan: {
+        giro: {
+          category: 'DPK',
+          title: 'Rincian Segmen Giro',
+          heading: 'Komposisi Rekening Giro Capem Saradan',
+          items: [
+            { name: 'PEMDA', noa: 0, nom: 0 },
+            { name: 'NON PEMDA', noa: 304, nom: 7046 }
+          ]
+        },
+        tabungan: {
+          category: 'DPK',
+          title: 'Rincian Segmen Tabungan',
+          heading: 'Komposisi Produk Tabungan Capem Saradan',
+          items: [
+            { name: 'SIKLUS', noa: 3364, nom: 10775 },
+            { name: 'SIMPEDA', noa: 755, nom: 7867 },
+            { name: 'SIMPANAN PELAJAR', noa: 2095, nom: 341 },
+            { name: 'TABUNGANKU', noa: 4201, nom: 6895 },
+            { name: 'TABUNGAN HAJI', noa: 2, nom: 0.4 }
+          ]
+        },
+        deposito: {
+          category: 'DPK',
+          title: 'Rincian Segmen Deposito',
+          heading: 'Komposisi Deposito Capem Saradan',
+          items: [
+            { name: 'NON PEMDA', noa: 102, nom: 9300 },
+            { name: 'PEMDA', noa: 0, nom: 0 }
+          ]
+        },
+        ritel: {
+          category: 'KREDIT',
+          title: 'Rincian Segmen Kredit Ritel',
+          heading: 'Komposisi Portofolio Kredit Ritel Capem Saradan',
+          items: [
+            { name: 'JATIM RITEL REKENING KORAN', noa: 9, nom: 5159 },
+            { name: 'BANKIT KKOP', noa: 1, nom: 1762 },
+            { name: 'JATIM RITEL ANGSURAN', noa: 35, nom: 19277 },
+            { name: 'KREDIT RESTRUKTURISASI', noa: 2, nom: 2248 },
+            { name: 'PRK', noa: 2, nom: 2219 }
+          ]
+        },
+        mikro: {
+          category: 'KREDIT',
+          title: 'Rincian Segmen Kredit Mikro',
+          heading: 'Komposisi Portofolio Kredit Mikro Capem Saradan',
+          items: [
+            { name: 'KUR', noa: 124, nom: 8881 },
+            { name: 'KREDIT JATIM MIKRO', noa: 279, nom: 29126 },
+            { name: 'KREDIT RESTRUKTURISASI UMUM', noa: 24, nom: 4325 }
+          ]
+        },
+        konsumer: {
+          category: 'KREDIT',
+          title: 'Rincian Segmen Kredit Konsumer',
+          heading: 'Komposisi Portofolio Kredit Konsumer Capem Saradan',
+          items: [
+            { name: 'KPR', noa: 11, nom: 2005 },
+            { name: 'KRD PEGAWAI', noa: 9, nom: 2050 },
+            { name: 'KKB', noa: 14, nom: 2126 },
+            { name: 'MULTIGUNA', noa: 549, nom: 54320 },
+            { name: 'KREDIT DEPOSITO', noa: 2, nom: 613 }
+          ]
+        }
+      }
+    };
+
+    function parseIndoNumber(str) {
+      if (typeof str === 'number') return str;
+      return Number(String(str).replace(/\./g, '').replace(',', '.')) || 0;
+    }
+
+    function openSegmentModal(segKey) {
+      const unitDetails = exactUnitSegmentDetails[currentUnitKey];
+      const meta = unitDetails ? unitDetails[segKey] : null;
+      const unit = unitDashboardStore[currentUnitKey];
+      if (!meta || !unit) return;
+
+      const isDpk = meta.category === 'DPK';
+      const tableSource = isDpk ? unit.dpkTable : unit.kreditTable;
+      const row = tableSource.rows.find(r => r.key === segKey);
+      if (!row) return;
+
+      const totalNoaAll = parseIndoNumber(tableSource.totalNoa);
+      const segNoa = parseIndoNumber(row.noa);
+      const segPerolehan = parseIndoNumber(row.perolehan);
+      const segTarget = parseIndoNumber(row.target);
+      const pctNum = segTarget > 0 ? (segPerolehan / segTarget) * 100 : 0;
+      const noaSharePct = totalNoaAll > 0 ? (segNoa / totalNoaAll) * 100 : 0;
+      const selisih = segPerolehan - segTarget;
+
+      document.getElementById('modalCategoryBadge').textContent = `${meta.category} • ${unit.modalPrefix}`;
+      document.getElementById('modalSegmentTitle').textContent = meta.title;
+      document.getElementById('modalNoaValue').textContent = row.noa;
+      document.getElementById('modalNoaShare').textContent = `${formatID(noaSharePct, 2)}% Porsi NOA`;
+      document.getElementById('modalPerolehanValue').textContent = `Rp ${row.perolehan}`;
+      document.getElementById('modalTargetValue').textContent = `Rp ${row.target}`;
+
+      const pctEl = document.getElementById('modalPctValue');
+      pctEl.textContent = row.pct;
+      pctEl.className = `text-sm sm:text-base font-extrabold mt-0.5 ${row.ok ? 'text-emerald-600' : 'text-amber-600'}`;
+
+      const selisihEl = document.getElementById('modalSelisihValue');
+      selisihEl.textContent = `${selisih >= 0 ? '+' : ''}${formatID(selisih, 0)} Juta`;
+      selisihEl.className = `text-[10px] font-semibold ${selisih >= 0 ? 'text-emerald-600' : 'text-slate-500'}`;
+
+      document.getElementById('modalProgressLabel').textContent = row.pct;
+      const barEl = document.getElementById('modalProgressBar');
+      barEl.style.width = `${Math.min(100, Math.max(4, pctNum))}%`;
+      barEl.className = `h-full rounded-full transition-all duration-500 ${row.ok ? 'bg-emerald-600' : 'bg-[#B81D24]'}`;
+
+      document.getElementById('modalBreakdownHeading').textContent = meta.heading;
+      document.getElementById('modalTableHead').innerHTML = `
+        <tr>
+          <th class="px-3 py-2">Sub-Produk / Segmen</th>
+          <th class="px-3 py-2 text-right">NOA</th>
+          <th class="px-3 py-2 text-right">Realisasi (Juta)</th>
+          <th class="px-3 py-2 text-right">Porsi</th>
+        </tr>
+      `;
+
+      const totalSubNom = meta.items.reduce((acc, it) => acc + it.nom, 0) || segPerolehan;
+      document.getElementById('modalTableBody').innerHTML = meta.items.map(item => {
+        const sharePct = totalSubNom > 0 ? (item.nom / totalSubNom) * 100 : 0;
+        const nomDecimals = item.nom > 0 && item.nom < 1 ? 1 : 0;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-semibold text-slate-800">${item.name}</td>
+            <td class="px-3 py-2 text-right text-slate-600">${formatID(item.noa, 0)}</td>
+            <td class="px-3 py-2 text-right font-bold text-slate-800">Rp ${formatID(item.nom, nomDecimals)}</td>
+            <td class="px-3 py-2 text-right font-semibold text-[#B81D24]">${formatID(sharePct, 1)}%</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('modalTableFoot').innerHTML = `
+        <tr>
+          <td class="px-3 py-2">TOTAL ${row.name}</td>
+          <td class="px-3 py-2 text-right">${row.noa}</td>
+          <td class="px-3 py-2 text-right">Rp ${row.perolehan}</td>
+          <td class="px-3 py-2 text-right">100%</td>
+        </tr>
+      `;
+
+      const modal = document.getElementById('segmentDetailModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeSegmentModal() {
+      const modal = document.getElementById('segmentDetailModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function closeSheetConfigModal() {
+      const modal = document.getElementById('sheetConfigModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function copySheetsTemplateTSV() {
+      const banner = document.getElementById('copyFeedbackBanner');
+      if (banner) banner.classList.remove('hidden');
+    }
+
+    function downloadSheetsTemplateCSV() {}
+    function saveAndSyncGoogleSheet() {}
+    function resetGoogleSheetUrl() {}
+
+    // Tutup modal saat klik backdrop atau tekan ESC
+    document.addEventListener('click', function(e) {
+      const segModal = document.getElementById('segmentDetailModal');
+      if (e.target === segModal) closeSegmentModal();
+      const printModal = document.getElementById('printFallbackModal');
+      if (e.target === printModal) closePrintFallbackModal();
+      const sheetModal = document.getElementById('sheetConfigModal');
+      if (e.target === sheetModal) closeSheetConfigModal();
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeSegmentModal();
+        closePrintFallbackModal();
+        closeSheetConfigModal();
+      }
+    });
+
+    let resizeTimeout = null;
+    let lastIsMobileState = window.innerWidth < 640;
+
+    window.addEventListener('resize', function() {
+      applyViewportLayoutMode();
+      notifyParentFrameHeight();
+
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(function() {
+        const nowMobile = window.innerWidth < 640;
+        if (nowMobile !== lastIsMobileState) {
+          lastIsMobileState = nowMobile;
+          renderTrendCharts(currentTrendMode);
+        }
+      }, 200);
+    });
+
+    window.addEventListener('load', async function() {
+      applyViewportLayoutMode();
+      await ensureChartLibrariesLoaded();
+      renderUnitDashboard(currentUnitKey);
+      notifyParentFrameHeight();
+    });
+  </script>
+</body>
 </html>
